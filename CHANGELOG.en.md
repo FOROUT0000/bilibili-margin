@@ -8,7 +8,7 @@ Entries are grouped according to [Keep a Changelog](https://keepachangelog.com/e
 
 ### Added
 
-- Listening mode now pairs songs with 18 record sleeve designs. Each song keeps its design throughout a listening session. Select a record to jump to a chapter or part. Switching straight to lyrics or video skips loading the 3D model.
+- Listening mode now pairs songs with 18 record sleeve designs. Each song keeps its design throughout a listening session. Select a record to jump to a chapter or part. Software renderers use lightweight, selectable covers. Switching straight to lyrics or video also skips loading the 3D model.
 - Find live streams from followed creators on the home page and adjust text size separately. Hover previews are off by default. (#335)
 - Review Super Chats received during the current live session. These messages are stored locally. (#322)
 - Open followed anime and shows directly from the Favorites menu. (#342)

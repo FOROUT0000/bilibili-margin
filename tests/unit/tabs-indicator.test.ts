@@ -161,6 +161,29 @@ describe('tabs-indicator & bar sticky morph', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it('snaps the last tab into a resized bar before a simultaneous sticky transition', () => {
+    const bar = makeEl(['bar'], { left: 0, top: 0, width: 1440, height: 60 });
+    const tabs = makeEl(['tabs']);
+    const tab = makeEl(['tab'], { left: 304, top: 0, width: 96, height: 36 });
+    tab.setAttribute('aria-selected', 'true');
+    tabs.append(tab);
+    bar.append(tabs);
+    const indicator = attachTabsIndicator(tabs as unknown as HTMLElement);
+    while (rafs.length) rafs.shift()!(16);
+    expect(tabs.dataset.indAnim).toBe('on');
+
+    bar.offsetWidth = 365;
+    bar.classList.toggle('stuck', true);
+    tab.offsetLeft = 204;
+    tab.offsetWidth = 74;
+    indicator.sync(true);
+    expect(tabs.dataset.indAnim).toBeUndefined();
+    expect(tabs.children[0].style.transform).toBe('translate3d(204px, 0px, 0)');
+    while (rafs.length) rafs.shift()!(32);
+    expect(tabs.dataset.indAnim).toBe('on');
+    indicator.dispose();
+  });
+
   it('tracks underline when unstuck, glides on tab switch, morphs to pill on stuck, and respects reduced motion', () => {
     const app = makeEl(['app', 'home']);
     const bar = makeEl(['bar']);

@@ -97,6 +97,11 @@ try {
   await tab('视频视图').waitFor({ timeout: 3000 });
   assert.equal(await tab('唱片视图').getAttribute('aria-selected'), 'true');
   await panel.locator('#picker').waitFor({state:'attached'});
+  if (await page.locator('#margin-bg .bg[data-soft]').count()) {
+    await panel.locator('#room[hidden]').waitFor({state:'attached'});
+    await panel.locator('#fallback button[aria-current="true"]').waitFor();
+    assert(!requests.some(url => /\/press-(light\.bin|shelf\.glb)$/.test(url)), 'software rendering keeps the selectable jackets without loading 3D assets');
+  }
   await tab('视频视图').click();
   await lyricsView();
   await page.waitForFunction(() => {

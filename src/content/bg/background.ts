@@ -3,6 +3,7 @@
  * Coordinates theme transitions, frame scheduling, the glass lens, and custom-image compression.
  */
 import { introActive, onIntroEnd } from '../intro-gate';
+import { isSoftwareGl } from './software-gl';
 import { trackWallpaperPointer } from '../../shared/wallpaper-pointer';
 import type { Background, ShaderId } from '../../shared/settings';
 import { BG_IMAGE_KEY } from '../../shared/settings';
@@ -702,11 +703,4 @@ export async function compressImage(file: File): Promise<string> {
     bmp.close();
   }
   return c.toDataURL('image/jpeg', 0.82);
-}
-
-function isSoftwareGl(gl: WebGLRenderingContext): boolean {
-  try { if (localStorage.getItem('margin:force-gl')) return false; } catch { /* ignore */ }
-  const ext = gl.getExtension('WEBGL_debug_renderer_info');
-  const r = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r);
 }

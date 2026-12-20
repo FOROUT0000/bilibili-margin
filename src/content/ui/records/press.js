@@ -5,10 +5,11 @@ import {book,lightBox} from './press-surfaces.js'
 import {print} from './press-print.js'
 import {stills} from './press-cache.js'
 const pi=Math.PI,lim=(n,a,b)=>Math.max(a,Math.min(n,b)),unit=t=>lim(t,0,1)
-export function shelf(canvas,notify,assign){
+export function shelf(context,notify,assign){
+ const canvas=context.canvas
  const macro=canvas.hasAttribute('data-closeup')
  const study=macro&&canvas.hasAttribute('data-disc')
- const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({canvas,context})
  renderer.toneMapping=T.NeutralToneMapping
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,2.5,3750)
  let frame=0,frozen=false,disposed=false,n=0,compiling=false
