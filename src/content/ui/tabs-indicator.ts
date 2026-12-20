@@ -45,6 +45,7 @@ export function attachTabsIndicator(tabs: HTMLElement): TabsIndicator {
   let armRaf = 0;
   let ready = false;
   let lastKey = '';
+  let lastBarWidth: number | undefined;
   let wasStuck = false;
   let lastStuckRect: LensRect | null = null;
   let releaseTargetTab: HTMLElement | null = null;
@@ -83,7 +84,12 @@ export function attachTabsIndicator(tabs: HTMLElement): TabsIndicator {
     const w = active.offsetWidth;
     const hVal = active.offsetHeight;
     if (w <= 0 || hVal <= 0) return;
-    const stuck = !!tabs.closest('.bar.stuck');
+    const bar = tabs.closest<HTMLElement>('.bar');
+    const stuck = !!bar?.classList.contains('stuck');
+    // A sticky change can win the race with ResizeObserver. Never animate from the old row's coordinates.
+    const barWidth = bar?.offsetWidth;
+    if (barWidth !== lastBarWidth) animate = false;
+    lastBarWidth = barWidth;
     const x = active.offsetLeft;
     const y = stuck ? active.offsetTop : active.offsetTop + hVal - 2;
     const ih = stuck ? hVal : 2;
