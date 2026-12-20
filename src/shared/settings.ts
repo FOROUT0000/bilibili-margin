@@ -19,6 +19,7 @@ export type RedesignPage = typeof REDESIGN_PAGES[number];
 export const REDESIGN_LABELS: Record<RedesignPage, string> = { home: '首页', feed: '动态', live: '直播', watch: '播放页' };
 export type ShaderId = 'aurora' | 'silk' | 'mesh' | 'grain' | 'ice' | 'veil' | 'smoke' | 'neuro' | 'flow' | 'rays' | 'blend' | 'flux' | 'gate';
 export type BgMode = 'random' | 'fixed' | 'image' | 'wallpaper' | 'off';
+export type VideoProgressMode = 'floating' | 'docked';
 
 /** 首页可以隐藏的部件（v0.43）：首页顶部的搜索框、日期栏、换一批按钮，以及卡片上的各项信息 */
 export type HomeBit = 'search' | 'date' | 'refresh' | 'author' | 'views' | 'danmaku' | 'ago' | 'dur' | 'reason' | 'modalPlay';
@@ -105,6 +106,8 @@ export interface Settings {
   webScroll: boolean;
   /** 播放页右下角的视频 / 合集进度悬浮窗（默认关闭，只读取当前播放位置） */
   videoProgress: boolean;
+  /** 进度卡片呈现方式：右下角悬浮，或固定在右侧栏（有选集时贴在选集上方） */
+  videoProgressMode: VideoProgressMode;
   /** 播放页向下滚动时自动隐藏固定顶栏，上滚或移到顶部边缘时恢复（#258） */
   watchHeaderHide: boolean;
   /** 播放页 HD 分栏布局：左栏大屏播放、右栏独立滚动查看评论或推荐 */
@@ -245,6 +248,7 @@ export const DEFAULTS: Settings = {
   autoWeb: false,
   webScroll: true,
   videoProgress: false,
+  videoProgressMode: 'floating',
   watchHeaderHide: false,
   watchHdLayout: false,
   watchHdWidth: 400,
@@ -383,6 +387,7 @@ function merge(raw: (Partial<Settings> & { autoUpdate?: unknown; palette?: unkno
     wide: r.wide === true,
     watchHeaderHide: r.watchHeaderHide === true,
     videoProgress: r.videoProgress === true,
+    videoProgressMode: r.videoProgressMode === 'docked' ? 'docked' : 'floating',
     watchHdLayout: r.watchHdLayout === true,
     watchHdWidth: r.watchHdWidth === 360 || r.watchHdWidth === 440 ? r.watchHdWidth : 400,
     watchHdTab: r.watchHdTab === 'recommend' ? 'recommend' : 'comments',
@@ -517,6 +522,7 @@ export function sanitizeSettings(raw: unknown): Settings | null {
   if (Array.isArray(r.headOrder)) out.headOrder = strList(r.headOrder);
   if (typeof r.headLabels === 'boolean') out.headLabels = r.headLabels;
   if (typeof r.courseEnabled === 'boolean') out.courseEnabled = r.courseEnabled;
+  if (r.videoProgressMode === 'floating' || r.videoProgressMode === 'docked') out.videoProgressMode = r.videoProgressMode;
   if (r.feedLayout === 'classic' || r.feedLayout === 'sidebar') out.feedLayout = r.feedLayout;
   if (r.dynamicSize === 14 || r.dynamicSize === 16 || r.dynamicSize === 18 || r.dynamicSize === 20) out.dynamicSize = r.dynamicSize;
   if (typeof r.feedAutoRefresh === 'boolean') out.feedAutoRefresh = r.feedAutoRefresh;

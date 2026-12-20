@@ -1,23 +1,21 @@
 /**
- * Watch-page video / collection progress card.
+ * Watch-page video / collection progress controller.
  * Mirrors Bilibili's native collection DOM to compute collection progress, while ordinary
- * single videos use their own duration. Everything stays local to the page and is calculated
- * from the current playback position; no playback history is stored or uploaded.
+ * single videos use their own duration. The panel can float at the bottom-right or dock into
+ * the right rail above the episode list. Everything stays local; no playback history is stored.
  */
-import { h, icon, ICONS } from '../dom';
+import type { VideoProgressMode } from '../../shared/settings';
 import { every } from '../sched';
 import {
   calculateCollectionProgress,
   calculateSingleProgress,
-  formatProgressDuration,
   normalizeProgressTitle,
   parseDuration,
   type VideoEpisode,
   type VideoProgressSnapshot,
 } from '../video-progress-core';
-
-const MINUS_ICON = '<path d="M5 12h14"/>';
-const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
+import vpCss from '../styles/video-progress.css?inline';
+import { VideoProgressView } from './video-progress-view';
 
 interface EpisodeEntry extends VideoEpisode {
   element: HTMLElement;
@@ -120,25 +118,15 @@ function videoTime(video: HTMLVideoElement | null): number {
 }
 
 export class VideoProgressController {
-  private readonly el: HTMLElement;
-  private readonly head: HTMLElement;
-  private readonly eyebrow: HTMLElement;
-  private readonly titleEl: HTMLElement;
-  private readonly percentEl: HTMLElement;
-  private readonly minBtn: HTMLButtonElement;
-  private readonly bar: HTMLElement;
-  private readonly fill: HTMLElement;
-  private readonly grid: HTMLElement;
-  private readonly episodeCell: HTMLElement;
-  private readonly episodeValue: HTMLElement;
-  private readonly watchedEl: HTMLElement;
-  private readonly totalEl: HTMLElement;
+  private readonly floatingView: VideoProgressView;
+  private readonly dockHost: HTMLElement;
+  private readonly dockedView: VideoProgressView;
 
   private enabled = false;
   private disposed = false;
   private minimized = false;
-  private positioned = false;
-  private lastKind: VideoProgressSnapshot['kind'] | null = null;
+  private still = false;
+  private mode: VideoProgressMode;
   private collection: CollectionSource | null = null;
   private video: HTMLVideoElement | null = null;
   private videoListeners: AbortController | null = null;
@@ -150,63 +138,39 @@ export class VideoProgressController {
   private renderFrame = 0;
   private lastRenderedAt = 0;
   private lastHref = location.href;
-  private drag: { pointerId: number; offsetX: number; offsetY: number } | null = null;
 
-  constructor(private readonly container: HTMLElement, enabled = false) {
-    this.eyebrow = h('div', { class: 'vp-eyebrow' }, '当前视频进度');
-    this.titleEl = h('div', { class: 'vp-title' });
-    this.percentEl = h('div', { class: 'vp-percent' }, '0.0%');
-    this.minBtn = h('button', {
-      type: 'button',
-      class: 'vp-min',
-      'aria-label': '最小化进度面板',
-      title: '最小化进度面板',
-      'aria-expanded': 'true',
-    }, icon(MINUS_ICON));
-    this.head = h('div', { class: 'vp-head' },
-      h('div', { class: 'vp-copy' }, this.eyebrow, this.titleEl),
-      h('div', { class: 'vp-actions' }, this.percentEl, this.minBtn));
-
-    this.fill = h('i');
-    this.bar = h('div', {
-      class: 'vp-bar',
-      role: 'progressbar',
-      'aria-label': '视频播放进度',
-      'aria-valuemin': '0',
-      'aria-valuemax': '100',
-      'aria-valuenow': '0',
-    }, this.fill);
-    this.episodeValue = h('strong', {}, '第 1 / 1 集');
-    this.episodeCell = h('div', { class: 'vp-stat vp-ep' },
-      h('span', {}, '分集'),
-      this.episodeValue);
-    this.watchedEl = h('strong', {}, '0:00');
-    this.totalEl = h('strong', {}, '0:00');
-    this.grid = h('div', { class: 'vp-grid' },
-      this.episodeCell,
-      h('div', { class: 'vp-stat' }, h('span', {}, '已观看'), this.watchedEl),
-      h('div', { class: 'vp-stat' }, h('span', {}, '总时长'), this.totalEl));
-
-    this.el = h('aside', {
-      class: 'vp',
-      'aria-label': '视频播放进度',
-      hidden: true,
-      'data-kind': 'single',
-      'data-minimized': 'false',
-    }, this.head, this.bar, this.grid);
-
-    this.bindPanelEvents();
-    this.container.append(this.el);
+  constructor(container: HTMLElement, enabled = false, mode: VideoProgressMode = 'floating', still = false) {
+    this.mode = mode === 'docked' ? 'docked' : 'floating';
+    const onMinimize = () => this.setMinimized(!this.minimized);
+    this.floatingView = new VideoProgressView(container, { docked: false, onMinimize });
+    this.dockHost = document.createElement('div');
+    this.dockHost.id = 'margin-video-progress-dock';
+    this.dockHost.hidden = true;
+    const dockRoot = this.dockHost.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = vpCss;
+    dockRoot.append(style);
+    this.dockedView = new VideoProgressView(dockRoot, { docked: true, onMinimize });
+    this.setStill(still);
     document.addEventListener('margin:page-dispose', this.onDispose, { once: true });
-
-    if (enabled) this.setEnabled(true);
+    if (enabled) this.update(true, this.mode);
   }
 
-  setEnabled(enabled: boolean): void {
-    if (this.disposed || enabled === this.enabled) return;
-    this.enabled = enabled;
-    if (enabled) this.start();
-    else this.stop();
+  update(enabled: boolean, mode: VideoProgressMode, still = this.still): void {
+    if (this.disposed) return;
+    this.setStill(still);
+    const nextMode: VideoProgressMode = mode === 'docked' ? 'docked' : 'floating';
+    const modeChanged = nextMode !== this.mode;
+    this.mode = nextMode;
+    if (enabled !== this.enabled) {
+      this.enabled = enabled;
+      if (enabled) this.start();
+      else this.stop();
+    } else if (enabled && modeChanged) {
+      this.sync();
+    } else if (!enabled && modeChanged) {
+      this.hidePanel();
+    }
   }
 
   private readonly onDispose = (): void => {
@@ -218,7 +182,7 @@ export class VideoProgressController {
     this.disposed = true;
     this.enabled = false;
     this.stop();
-    this.el.remove();
+    this.floatingView.el.remove();
   }
 
   private start(): void {
@@ -252,10 +216,11 @@ export class VideoProgressController {
     this.collection = null;
     this.lastRenderedAt = 0;
     this.hidePanel();
+    this.dockHost.remove();
   }
 
   private readonly onResize = (): void => {
-    if (this.positioned && !this.el.hidden) this.clampPosition();
+    this.floatingView.onViewportResize();
   };
 
   private readonly onNavigate = (): void => {
@@ -405,104 +370,64 @@ export class VideoProgressController {
   }
 
   private render(snapshot: VideoProgressSnapshot): void {
-    const wasHidden = this.el.hidden;
-    this.el.hidden = false;
-    this.el.dataset.kind = snapshot.kind;
-    this.el.setAttribute('aria-label', snapshot.kind === 'collection' ? '课程合集进度' : '视频播放进度');
-    this.eyebrow.textContent = snapshot.kind === 'collection' ? '当前课程进度' : '当前视频进度';
-
-    const title = snapshot.title || pageTitle();
-    this.titleEl.textContent = title;
-    this.titleEl.title = title;
-
-    const percent = clamp(snapshot.percent, 0, 100);
-    this.percentEl.textContent = `${percent.toFixed(1)}%`;
-    const width = `${percent}%`;
-    if (this.fill.style.width !== width) this.fill.style.width = width;
-    this.bar.setAttribute('aria-label', snapshot.kind === 'collection' ? '合集学习进度' : '视频播放进度');
-    this.bar.setAttribute('aria-valuenow', String(Math.round(percent * 10) / 10));
-
-    this.episodeCell.hidden = snapshot.kind !== 'collection';
-    if (snapshot.kind === 'collection') {
-      this.episodeValue.textContent = `第 ${snapshot.currentIndex + 1} / ${snapshot.episodes.length} 集`;
+    if (this.mode === 'docked') {
+      this.floatingView.hide();
+      if (this.placeDock()) {
+        this.dockHost.hidden = false;
+        this.dockedView.show();
+        this.dockedView.render(snapshot);
+        return;
+      }
+      this.dockHost.hidden = true;
+      this.dockedView.hide();
+    } else {
+      this.dockHost.hidden = true;
+      this.dockedView.hide();
     }
-    this.watchedEl.textContent = formatProgressDuration(snapshot.watchedSeconds);
-    this.totalEl.textContent = formatProgressDuration(snapshot.totalSeconds);
-
-    const kindChanged = this.lastKind !== snapshot.kind;
-    this.lastKind = snapshot.kind;
-    if (this.positioned && !wasHidden && kindChanged) this.clampPosition();
+    this.floatingView.show();
+    this.floatingView.render(snapshot);
   }
 
   private hidePanel(): void {
-    if (this.el.hidden) return;
-    this.el.hidden = true;
+    this.floatingView.hide();
+    this.dockedView.hide();
+    this.dockHost.hidden = true;
   }
 
-  private bindPanelEvents(): void {
-    this.minBtn.addEventListener('click', (event) => {
-      event.stopPropagation();
-      this.setMinimized(!this.minimized);
-    });
+  private placeDock(): boolean {
+    const right = document.querySelector<HTMLElement>('.right-container, .playlist-container--right');
+    if (!right) return false;
+    if (right.closest('[data-server-rendered]') || right.querySelector('[data-server-rendered]')) return false;
 
-    this.head.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0) return;
-      if (event.target instanceof Element && event.target.closest('button')) return;
-      const rect = this.el.getBoundingClientRect();
-      this.drag = {
-        pointerId: event.pointerId,
-        offsetX: event.clientX - rect.left,
-        offsetY: event.clientY - rect.top,
-      };
-      this.el.classList.add('vp-dragging');
-      this.el.setPointerCapture(event.pointerId);
-      event.preventDefault();
-    });
-
-    this.el.addEventListener('pointermove', (event) => {
-      if (!this.drag || this.drag.pointerId !== event.pointerId) return;
-      this.setPosition(event.clientX - this.drag.offsetX, event.clientY - this.drag.offsetY);
-    });
-
-    const endDrag = (event: PointerEvent): void => {
-      if (!this.drag || this.drag.pointerId !== event.pointerId) return;
-      this.el.classList.remove('vp-dragging');
-      if (this.el.hasPointerCapture(event.pointerId)) this.el.releasePointerCapture(event.pointerId);
-      this.drag = null;
-    };
-    this.el.addEventListener('pointerup', endDrag);
-    this.el.addEventListener('pointercancel', endDrag);
+    const inner = right.querySelector<HTMLElement>('.right-container-inner') ?? right;
+    const pod = inner.querySelector<HTMLElement>('.video-pod, .base-video-sections-v1, .multi-page-v1')
+      ?? right.querySelector<HTMLElement>('.video-pod, .base-video-sections-v1, .multi-page-v1');
+    const parent = pod?.parentElement ?? inner;
+    let before: Element | null = pod;
+    if (!before) {
+      const up = inner.querySelector<HTMLElement>(':scope > .up-panel-container');
+      let next = up?.nextElementSibling ?? inner.firstElementChild ?? null;
+      while (next?.matches('#margin-hd-tabs, #margin-hd-comments-slot, #margin-video-progress-dock')) {
+        next = next.nextElementSibling;
+      }
+      before = next;
+    }
+    if (this.dockHost.parentElement !== parent || (before && this.dockHost.nextElementSibling !== before)) {
+      parent.insertBefore(this.dockHost, before);
+    }
+    this.dockHost.hidden = false;
+    return this.dockHost.isConnected;
   }
 
   private setMinimized(minimized: boolean): void {
     this.minimized = minimized;
-    this.el.dataset.minimized = minimized ? 'true' : 'false';
-    this.minBtn.replaceChildren(icon(minimized ? ICONS.plus : MINUS_ICON));
-    const label = minimized ? '展开进度面板' : '最小化进度面板';
-    this.minBtn.setAttribute('aria-label', label);
-    this.minBtn.setAttribute('title', label);
-    this.minBtn.setAttribute('aria-expanded', String(!minimized));
-    if (this.positioned && !this.el.hidden) {
-      const rect = this.el.getBoundingClientRect();
-      this.setPosition(rect.left, rect.top);
-    }
+    this.floatingView.setMinimized(minimized);
+    this.dockedView.setMinimized(minimized);
   }
 
-  private setPosition(left: number, top: number): void {
-    const rect = this.el.getBoundingClientRect();
-    const margin = 8;
-    const maxLeft = Math.max(margin, innerWidth - rect.width - margin);
-    const maxTop = Math.max(margin, innerHeight - rect.height - margin);
-    this.el.style.left = `${Math.round(clamp(left, margin, maxLeft))}px`;
-    this.el.style.top = `${Math.round(clamp(top, margin, maxTop))}px`;
-    this.el.style.right = 'auto';
-    this.el.style.bottom = 'auto';
-    this.positioned = true;
-  }
-
-  private clampPosition(): void {
-    if (!this.positioned) return;
-    const rect = this.el.getBoundingClientRect();
-    this.setPosition(rect.left, rect.top);
+  private setStill(still: boolean): void {
+    this.still = still;
+    this.floatingView.setStill(still);
+    this.dockedView.setStill(still);
   }
 }

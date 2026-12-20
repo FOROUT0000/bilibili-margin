@@ -207,9 +207,86 @@ try {
 
   await page.locator('#margin-watch-top .hd-settings').click();
   await dialog.getByRole('tab', { name: '播放页', exact: true }).click();
+  const modeFloating = dialog.getByRole('radio', { name: '悬浮右下角', exact: true });
+  const modeDocked = dialog.getByRole('radio', { name: '固定在右侧栏', exact: true });
+  assert.equal(await modeFloating.getAttribute('aria-checked'), 'true');
+  await modeDocked.click();
+  assert.equal(await modeDocked.getAttribute('aria-checked'), 'true');
+  assert.equal(await worker.evaluate(async () => {
+    const settings = (await chrome.storage.local.get('margin:settings'))['margin:settings'];
+    return settings.videoProgressMode;
+  }), 'docked');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+
+  const dockHost = page.locator('#margin-video-progress-dock');
+  const dockPanel = dockHost.locator('.vp');
+  await dockHost.waitFor({ state: 'visible' });
+  await dockPanel.waitFor({ state: 'visible' });
+  assert.equal(await panel.isVisible(), false);
+  assert.equal(await dockPanel.evaluate((element) => getComputedStyle(element).position), 'static');
+  assert.equal(await dockPanel.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(26, 26, 28)');
+  const placement = await page.evaluate(() => {
+    const host = document.getElementById('margin-video-progress-dock');
+    const pod = document.querySelector('.video-pod');
+    const hostRect = host.getBoundingClientRect();
+    const podRect = pod.getBoundingClientRect();
+    return {
+      beforePod: host.nextElementSibling === pod,
+      sameParent: host.parentElement === pod.parentElement,
+      width: hostRect.width,
+      podWidth: podRect.width,
+      bottom: hostRect.bottom,
+      podTop: podRect.top,
+    };
+  });
+  assert.equal(placement.beforePod, true, 'docked card sits immediately before the episode list');
+  assert.equal(placement.sameParent, true);
+  assert(Math.abs(placement.width - placement.podWidth) < 2);
+  assert(placement.bottom <= placement.podTop, JSON.stringify(placement));
+  assert.equal(await dockPanel.locator('.vp-title').textContent(), '离线冒烟测试视频');
+  assert.equal(await dockPanel.locator('.vp-percent').textContent(), '20.0%');
+  assert.equal(await dockPanel.locator('.vp-ep strong').textContent(), '第 1 / 2 集');
+  assert.equal(await dockPanel.locator('.vp-stat:not(.vp-ep) strong').nth(1).textContent(), '0:20');
+
+  await dockPanel.locator('.vp-min').click();
+  assert.equal(await dockPanel.getAttribute('data-minimized'), 'true');
+  assert.equal(await dockPanel.locator('.vp-grid').isVisible(), false);
+  assert(Math.abs((await dockHost.boundingBox()).width - placement.width) < 2);
+  await dockPanel.locator('.vp-min').click();
+  assert.equal(await dockPanel.getAttribute('data-minimized'), 'false');
+  assert.equal(await dockPanel.locator('.vp-grid').isVisible(), true);
+  await page.screenshot({ path: join(out, 'docked-dark.png') });
+  console.log('PASS docked mode places the card above the episode list and keeps the rail width');
+
+  await page.locator('#margin-watch-top .hd-settings').click();
+  await dialog.getByRole('tab', { name: '播放页', exact: true }).click();
+  await modeFloating.click();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await panel.waitFor({ state: 'visible' });
+  await dockHost.waitFor({ state: 'hidden' });
+  assert.equal(await worker.evaluate(async () => {
+    const settings = (await chrome.storage.local.get('margin:settings'))['margin:settings'];
+    return settings.videoProgressMode;
+  }), 'floating');
+  console.log('PASS switching back to floating restores the bottom-right card');
+
+  await page.locator('#margin-watch-top .hd-settings').click();
+  await dialog.getByRole('tab', { name: '播放页', exact: true }).click();
+  await modeDocked.click();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await dockHost.waitFor({ state: 'visible' });
+  assert.equal(await panel.isVisible(), false);
+
+  await page.locator('#margin-watch-top .hd-settings').click();
+  await dialog.getByRole('tab', { name: '播放页', exact: true }).click();
   const off = dialog.getByRole('switch', { name: '视频进度悬浮窗', exact: true });
   await off.click();
   await panel.waitFor({ state: 'hidden' });
+  await dockHost.waitFor({ state: 'hidden' });
+  assert.equal(await dockHost.count(), 0, 'turning the feature off removes the dock host');
   assert.equal(await worker.evaluate(async () => {
     const settings = (await chrome.storage.local.get('margin:settings'))['margin:settings'];
     return settings.videoProgress;

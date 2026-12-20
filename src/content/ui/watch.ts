@@ -239,7 +239,12 @@ export class WatchSkin {
     if (isWatch || kind === 'live') this.watchHeaderAutoHide();
     if (isWatch) {
       this.hd = new WatchHdController(settings);
-      this.videoProgress = new VideoProgressController(this.app, settings.videoProgress);
+      this.videoProgress = new VideoProgressController(
+        this.app,
+        settings.videoProgress,
+        settings.videoProgressMode,
+        settings.reduceMotion || !settings.uiEffects,
+      );
       this.ensureReplySeek();
       startTriple();
       podProgress();
@@ -272,7 +277,7 @@ export class WatchSkin {
       this.syncPlayerCompatibility();
       this.hdr?.update(s);
       this.hd?.update(s);
-      this.videoProgress?.setEnabled(s.videoProgress);
+      this.videoProgress?.update(s.videoProgress, s.videoProgressMode, s.reduceMotion || !s.uiEffects);
     }
     this.filter.update(s);
     if (prev.reduceMotion !== s.reduceMotion || prev.theme !== s.theme || JSON.stringify(prev.bg) !== JSON.stringify(s.bg)) this.applyTheme();
