@@ -17,5 +17,6 @@ import batch from './10-batch.css?inline';
 import settings from './11-settings.css?inline';
 import materials from './12-materials.css?inline';
 import eclipseSwitch from './eclipse-switch.css?inline';
+import videoProgress from './video-progress.css?inline';
 
-export default [base, header, mediaCards, cards, glass_folder, footprint, watch, overlays, home_search, appearance, batch, settings, materials, eclipseSwitch].join('');
+export default [base, header, mediaCards, cards, glass_folder, footprint, watch, overlays, home_search, appearance, batch, settings, materials, eclipseSwitch, videoProgress].join('');

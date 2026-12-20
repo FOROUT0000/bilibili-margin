@@ -143,6 +143,24 @@ describe('settings 迁移（merge / loadSettings）', () => {
     expect(sanitizeSettings({ watchHeaderHide: true })?.watchHeaderHide).toBe(true);
     expect(sanitizeSettings({ watchHeaderHide: 'true' })?.watchHeaderHide).toBe(false);
   });
+  it('视频进度悬浮窗默认关闭，保存和导入仅接受布尔值', async () => {
+    expect(DEFAULTS.videoProgress).toBe(false);
+    expect((await loadSettings()).videoProgress).toBe(false);
+    await saveSettings({ videoProgress: true });
+    expect((await loadSettings()).videoProgress).toBe(true);
+    expect(sanitizeSettings({ videoProgress: true })?.videoProgress).toBe(true);
+    expect(sanitizeSettings({ videoProgress: 'true' })?.videoProgress).toBe(false);
+  });
+  it('视频进度卡片默认悬浮，显示方式只接受悬浮 / 固定两档', async () => {
+    expect(DEFAULTS.videoProgressMode).toBe('floating');
+    expect((await loadSettings()).videoProgressMode).toBe('floating');
+    await saveSettings({ videoProgressMode: 'docked' });
+    expect((await loadSettings()).videoProgressMode).toBe('docked');
+    expect(sanitizeSettings({ videoProgressMode: 'docked' })?.videoProgressMode).toBe('docked');
+    expect(sanitizeSettings({ videoProgressMode: 'floating' })?.videoProgressMode).toBe('floating');
+    expect(sanitizeSettings({ videoProgressMode: 'other' })?.videoProgressMode).toBe('floating');
+    expect(sanitizeSettings({ videoProgressMode: true })?.videoProgressMode).toBe('floating');
+  });
   it('播放页 HD 分栏布局及右侧栏宽度 / 默认标签默认关闭并校验合法枚举', async () => {
     expect(DEFAULTS).toMatchObject({ watchHdLayout: false, watchHdWidth: 400, watchHdTab: 'comments' });
     await saveSettings({ watchHdLayout: true, watchHdWidth: 440, watchHdTab: 'recommend' });

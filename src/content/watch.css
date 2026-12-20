@@ -296,6 +296,8 @@ html.margin-course #root [class*="_chapterWrap_"],
 html.margin-watch .video-pod, html.margin-watch .base-video-sections-v1, html.margin-watch .multi-page-v1 {
   background: var(--m-surface) !important; border: 1px solid var(--m-line) !important; border-radius: var(--m-radius) !important;
 }
+html.margin-watch #margin-video-progress-dock { display: block; width: 100%; margin: 0 0 16px; }
+html.margin-watch #margin-video-progress-dock[hidden] { display: none !important; }
 
 /* 「接下来播放」和推荐列表共用一块读面。留出卡片悬停的负边距，不给整栏铺底或裁剪预览。 */
 html.margin-watch .right-container .recommend-list-v1 {
