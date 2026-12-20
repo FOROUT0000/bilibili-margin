@@ -42,6 +42,7 @@ import type { BinaryTheme, SunMoon } from './sun-moon';
 import { WatchHdrController } from './watch-hdr';
 import { isCompactWatchViewport } from './watch-compact';
 import { WatchHdController } from './watch-hd';
+import { VideoProgressController } from './video-progress';
 import { installRightDragGuard, isGestureContextMenu } from './gesture-guard';
 import type { SkinKind } from '../routes';
 
@@ -79,6 +80,7 @@ export class WatchSkin {
   private themeWriter = new ThemeWriter();
   private hdr?: WatchHdrController;
   private hd?: WatchHdController;
+  private videoProgress?: VideoProgressController;
   private music: Promise<{ open: () => void }> | null = null;
   private musicTheme?: SunMoon;
   private activeTheme?: SunMoon;
@@ -235,7 +237,14 @@ export class WatchSkin {
     // 搜索页没有播放器；普通视频、番剧、列表等换皮页都运行播放器相关设置
     if (kind !== 'search' && kind !== 'course') this.watchScreen();
     if (isWatch || kind === 'live') this.watchHeaderAutoHide();
-    if (isWatch) { this.hd = new WatchHdController(settings); this.ensureReplySeek(); startTriple(); podProgress(); startWatchCard(); }
+    if (isWatch) {
+      this.hd = new WatchHdController(settings);
+      this.videoProgress = new VideoProgressController(this.app, settings.videoProgress);
+      this.ensureReplySeek();
+      startTriple();
+      podProgress();
+      startWatchCard();
+    }
   }
 
   setCourseVisible(visible: boolean): void {
@@ -263,6 +272,7 @@ export class WatchSkin {
       this.syncPlayerCompatibility();
       this.hdr?.update(s);
       this.hd?.update(s);
+      this.videoProgress?.setEnabled(s.videoProgress);
     }
     this.filter.update(s);
     if (prev.reduceMotion !== s.reduceMotion || prev.theme !== s.theme || JSON.stringify(prev.bg) !== JSON.stringify(s.bg)) this.applyTheme();
