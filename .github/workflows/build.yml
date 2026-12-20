@@ -71,6 +71,7 @@ jobs:
         with:
           name: release-bundle
       - uses: softprops/action-gh-release@v2
+        id: release
         with:
           name: ${{ needs.build.outputs.release_name }}
           files: |
@@ -100,6 +101,7 @@ jobs:
       # Firefox 附加组件商店：用 AMO API 密钥提交新版本（上架渠道，附源码包）。
       # 不等审核结果（approval-timeout 0），审核通过后已安装的 Firefox 自动更新。
       - name: Publish to Firefox Add-ons
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
@@ -113,6 +115,7 @@ jobs:
             --upload-source-code margin-source.zip --approval-timeout 0 \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --artifacts-dir web-ext-artifacts
       - name: Publish to Gitee Releases
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
         env:
           GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
           GITEE_REPO: ${{ secrets.GITEE_REPO || vars.GITEE_REPO }}
@@ -169,3 +172,12 @@ jobs:
             --notes-file release-notes.md \
             --files margin.zip,margin-firefox.zip \
             --target "$GITHUB_SHA"
+      - name: Submit to Chrome Web Store if configured
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: node scripts/chrome-publish.mjs
