@@ -1,4 +1,5 @@
 import {h,setMarkup} from '../../dom'
+import {isSoftwareGl} from '../../bg/software-gl'
 import {attachGlass} from '../liquid-glass'
 import {attachGlassInteraction} from '../glass-interact'
 import {coast} from './coast'
@@ -58,9 +59,15 @@ export function createStudio(app,filters,api){
    const cover=$('fallback').querySelector('button[aria-current="true"] img')
    if(cover&&!cover.complete)await cover.decode().catch(()=>{})
    if(!view)return
+   const gl=$('room').getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
+   if(!gl||isSoftwareGl(gl)){
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    notify('unavailable')
+    return
+   }
    const {shelf}=await import('./press.js')
    if(!view)return
-   model=shelf($('room'),notify,assign)
+   model=shelf(gl,notify,assign)
    model.lighting(!!light);model.sound(playing);model.freeze(false)
    $('flip').onclick=model.flip;$('eject').onclick=model.eject;$('reverse').onclick=model.reverse
    key='';buildRows()
