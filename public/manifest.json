@@ -3,8 +3,8 @@
   "name": "__MSG_extensionName__",
   "default_locale": "en",
   "short_name": "MARGIN",
-  "version": "0.70.59",
-  "version_name": "0.7.59",
+  "version": "0.70.60",
+  "version_name": "0.7.60",
   "minimum_chrome_version": "111",
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self' https://app.bilibili.com https://api.github.com https://github.com https://ipwho.is https://api.open-meteo.com https://geocoding-api.open-meteo.com https://www.nmc.cn",

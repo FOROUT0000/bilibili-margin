@@ -120,12 +120,12 @@ export function shelf(canvas,notify,assign){
     const far=abs>1
     z=far?-5:-2
     const span=(distance-z)*.55465*camera.aspect
-    x=sign*Math.min(span*(far?.426:.326),far?17:12.4)
-    y=(far?-.63:.34)*sign+(chosen?.35:0)
+    x=sign*Math.min(span*(far ? 0.426 : 0.326),far?17:12.4)
+    y=(far?-.63:.34)*sign+(chosen ? 0.35 : 0)
     if(lift){x*=.9;y+=.35;z+=.75}
     if(!reduced.matches&&playing){y+=Math.sin(ms*.00088+dist*1.6)*.092;dirty=true}
-    rx=.075*sign;ry=-sign*(chosen?.18:.36);rz=sign*(far?.19:.09)
-    scale=Math.min(1,span/31)*(far?.74:chosen?.93:.84)
+    rx=.075*sign;ry=-sign*(chosen ? 0.18 : 0.36);rz=sign*(far ? 0.19 : 0.09)
+    scale=Math.min(1,span/31)*(far ? 0.74 : chosen ? 0.93 : 0.84)
    }
    if(active){
     const press=smooth((progress-1)*9.5)*(1-smooth((progress-1.21)/.14))
@@ -165,7 +165,7 @@ export function shelf(canvas,notify,assign){
    }else{obj.position.copy(vec);obj.quaternion.copy(q)}
    obj.scale.setScalar(ease(obj.scale.x,scale))
    if(!active){
-    const resting=Math.min(1,(distance-z)*.55465*camera.aspect/31)*(abs>1?.74:.84)
+    const resting=Math.min(1,(distance-z)*.55465*camera.aspect/31)*(abs>1 ? 0.74 : 0.84)
     item.lean=chosen||Math.abs(obj.scale.x-resting)>.002||obj.quaternion.angleTo(q)>.002
     if(item.lean)stable=false
    }
@@ -386,8 +386,8 @@ export function shelf(canvas,notify,assign){
   },
   lighting(value){
    day=value
-   softShadow.uniforms.amount.value=day?.29:.66
-   coverShadow.uniforms.amount.value=day?.105:.18
+   softShadow.uniforms.amount.value=day ? 0.29 : 0.66
+   coverShadow.uniforms.amount.value=day ? 0.105 : 0.18
    cache.reset();request()
   },
   sound(value){if(playing!==value){playing=value;request()}},

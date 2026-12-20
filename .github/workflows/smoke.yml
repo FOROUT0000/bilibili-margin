@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - name: Unit test (settings / filter / md5 / footprint)
         run: npm run test:unit
+      - name: Chrome Web Store release guardrails (mock API)
+        run: node --test tests/chrome-publish.mjs
       - name: Heatmap migration, pagination and error recovery
         run: node --test tests/heatmap-reliability.cjs
       - run: npx playwright install --with-deps chromium
@@ -34,6 +36,7 @@ jobs:
           SMOKE_OUT=smoke-artifacts/search-return node tests/search-return.mjs
           SMOKE_OUT=smoke-artifacts/search-controls node tests/search-controls.mjs
           SMOKE_OUT=smoke-artifacts/hover-list-feedback node tests/hover-list-feedback.mjs
+          SMOKE_OUT=smoke-artifacts/home-live node tests/home-live.mjs
           SMOKE_OUT=smoke-artifacts/page-redesign node tests/page-redesign.mjs
           SMOKE_OUT=smoke-artifacts/feed-follow-avatars node tests/feed-follow-avatars.mjs
       - name: Favorites loading, drawer scrolling and inline dynamic comments
@@ -279,6 +282,8 @@ jobs:
       - name: Player loading corners and hydration-safe card startup
         run: |
           SMOKE_OUT=smoke-artifacts/watch-startup node tests/watch-startup.mjs
+          SMOKE_OUT=smoke-artifacts/festival node tests/festival.mjs
+          SMOKE_OUT=smoke-artifacts/video-progress node tests/video-progress.mjs
           SMOKE_OUT=smoke-artifacts/watch-card-startup node tests/watch-card-startup.mjs
           SMOKE_OUT=smoke-artifacts/watch-playlist node tests/watch-playlist.mjs
           SMOKE_OUT=smoke-artifacts/watch-scroll-padding node tests/watch-scroll-padding.mjs

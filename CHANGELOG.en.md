@@ -4,6 +4,35 @@
 
 Entries are grouped according to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version headings link to their GitHub releases. Display versions (`version_name`) and GitHub Release titles use three-part SemVer (`X.Y.Z`). The browser-store `manifest.version` and Git tags follow a monotonically increasing `0.Y0.Z` scheme (`0.60.x` → `0.70.x`) solely for Chrome/Edge extension store upgrade ordering. Every formal release must document all user-facing changes since the previous release in both `CHANGELOG.md` and `CHANGELOG.en.md`. `npm run check:release` and the build automatically validate the release entries' format.
 
+## [v0.7.60](https://github.com/jiuyang5354/bilibili-margin/releases/tag/v0.70.60) · 2026-12-20
+
+### Added
+
+- Listening mode now pairs songs with 18 record sleeve designs. Each song keeps its design throughout a listening session. Select a record to jump to a chapter or part.
+- Find live streams from followed creators on the home page and adjust text size separately. Hover previews are off by default. (#335)
+- Review Super Chats received during the current live session. These messages are stored locally. (#322)
+- Open followed anime and shows directly from the Favorites menu. (#342)
+- An optional progress card shows your playback position in a video or collection. Drag, minimize or dock it in the right column. It starts off and does not track time spent studying. (#345, #346)
+- Playback options include ambient light, hiding end-screen recommendations and comment background opacity. Select a search suggestion with the arrow keys and press Tab to continue editing. (#341)
+
+### Changed
+
+- Festival pages use the MARGIN header and player enhancements while keeping native artwork, event cards and comments. (#347)
+- Feed and profile cards show available playback progress. Refined theme transitions, feed width, comment scrolling and video title selection. (#338)
+- Ad skipping uses explicitly labeled Bilibili chapters and reports loading failures. No video identifiers go to third-party services. (#331)
+- Home cards show shorter dates and reveal the timestamp on hover. The weather card shows the data time and flags stale readings.
+- Keyboard selection highlights native search suggestions. Author links on series cards now open the series page. (#328, #330)
+
+### Fixed
+
+- Fixed unexpected stops between episodes and feed pagination stopping at empty results. HD comment layout changes now try to preserve focus and drafts. (#325)
+- Fixed unresponsive Backspace and Delete in Firefox private messages when the browser fails to apply a deletion. (#344)
+- Fixed clipped chat input and missing Super Chat history in live events, plus image links in reposts. (#336, #337, #339)
+
+### Permissions
+
+- No additional browser permissions.
+
 ## [v0.7.59](https://github.com/jiuyang5354/bilibili-margin/releases/tag/v0.70.59) · 2026-12-17
 
 ### Added
