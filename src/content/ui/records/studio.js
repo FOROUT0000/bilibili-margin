@@ -47,20 +47,26 @@ export function createStudio(app,filters,api){
   panel.remove();style.remove();jump.remove();rail.remove()
  }
  background=coast($('land'))
- // Paint the cover and transport before parsing Three or compiling its materials.
- const firstPaint=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
- firstPaint.then(async()=>{
-  if(disposed)return
-  const cover=$('fallback').querySelector('button[aria-current="true"] img')
-  if(cover&&!cover.complete)await cover.decode().catch(()=>{})
-  if(disposed)return
-  const {shelf}=await import('./press.js')
-  if(disposed)return
-  model=shelf($('room'),notify,assign)
-  model.lighting(!!light);model.sound(playing);model.freeze(!view)
-  $('flip').onclick=model.flip;$('eject').onclick=model.eject;$('reverse').onclick=model.reverse
-  key='';buildRows()
- }).catch(()=>{if(!disposed)notify('unavailable')})
+ // Let the cover paint first. An immediate switch to lyrics or video needs no GPU scene.
+ let preparing=false
+ async function prepareModel(){
+  if(model||!loading||preparing)return
+  preparing=true
+  try{
+   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,120)))
+   if(!view)return
+   const cover=$('fallback').querySelector('button[aria-current="true"] img')
+   if(cover&&!cover.complete)await cover.decode().catch(()=>{})
+   if(!view)return
+   const {shelf}=await import('./press.js')
+   if(!view)return
+   model=shelf($('room'),notify,assign)
+   model.lighting(!!light);model.sound(playing);model.freeze(false)
+   $('flip').onclick=model.flip;$('eject').onclick=model.eject;$('reverse').onclick=model.reverse
+   key='';buildRows()
+  }catch{if(!disposed)notify('unavailable')}
+  finally{preparing=false}
+ }
  $('fallback').hidden=false
  panel.dataset.screen='record'
  $('caption').hidden=false;$('recordTools').hidden=!model
@@ -300,6 +306,7 @@ export function createStudio(app,filters,api){
   view=next;panel.hidden=!next;model?.freeze(!next)
   if(!next){closeMenu();return}
   syncTracks();buildRows();sync()
+  prepareModel()
  }
  const seek=$('seek'),volume=$('volume'),wave=$('shape').getContext('2d'),meter=$('meter').getContext('2d')
  let lastIndex=-1,lastTheme=null

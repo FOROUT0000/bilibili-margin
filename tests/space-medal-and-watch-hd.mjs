@@ -14,7 +14,9 @@ mkdirSync(out, { recursive: true });
 const ext = resolve(process.env.SMOKE_EXT || 'dist');
 const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'margin-medal-hd-')), {
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' }),
-  headless: true, chromiumSandbox: true, ignoreDefaultArgs: ['--hide-scrollbars'],
+  headless: true, ignoreDefaultArgs: ['--hide-scrollbars'],
+  // Hosted Ubuntu runners restrict unprivileged namespaces. Use Playwright's default there.
+  chromiumSandbox: process.env.GITHUB_ACTIONS && process.platform === 'linux' ? undefined : true,
   viewport: { width: 1440, height: 900 },
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
 });

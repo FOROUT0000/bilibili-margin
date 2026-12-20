@@ -51,7 +51,20 @@ try {
   const snap=async name=>page.screenshot({path:out+'/'+name+'.jpg',quality:90})
   const check=(name,v)=>{console.log(v?'pass':'FAIL',name);assert.ok(v,name);results.push(name)}
   await page.evaluate(()=>window.nativeVideo.play())
+  // Switch on the very first frame, before the jacket finishes decoding.
+  await page.evaluate(()=>{
+    function switchImmediately(){
+      const root=document.getElementById('margin-music')?.shadowRoot
+      if(!root?.querySelector('#picker'))return requestAnimationFrame(switchImmediately)
+      root.querySelector('[aria-label="歌词视图"]').click()
+    }
+    requestAnimationFrame(switchImmediately)
+  })
   await entry.click()
+  await loc('[aria-label="歌词视图"][aria-selected="true"]').waitFor()
+  await wait(800)
+  check('Immediate lyrics switch skips 3D assets',!requests.some(r=>r.endsWith('/press-light.bin')||r.endsWith('/press-shelf.glb')))
+  await go('唱片视图')
   await loc('#room[data-model][data-design][data-count="5"]').waitFor({timeout:80000})
   await wait(1300)
   console.log('active',await loc('.fv-app').getAttribute('data-atelier'),await loc('#app').count(),await loc('.fv-status').textContent())
