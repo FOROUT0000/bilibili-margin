@@ -6,7 +6,7 @@ import { findPrimaryVideo } from './modal-media';
 import { every } from './sched';
 import { decimalId } from '../shared/json';
 import { getJSON, getWbi } from './api/http';
-import { currentVideo } from './routes';
+import { playerVideoId } from './routes';
 import { parseSponsorChapters, sponsorRanges, type SponsorSegment } from '../shared/sponsor';
 
 interface VideoPart { page: number; cid: number | string; duration?: number }
@@ -33,7 +33,7 @@ let stop: (() => void) | null = null;
 /** 使用原生 video 的 timeupdate 事件，无逐帧扫描、额外播放器或统计上报。 */
 export function setSponsorSkip(enabled: boolean): void {
   if (!enabled) { stop?.(); stop = null; return; }
-  if (stop || !currentVideo()) return;
+  if (stop || !playerVideoId()) return;
   let key = '', gen = 0, cid = '';
   let video: HTMLVideoElement | null = null;
   let segments: SponsorSegment[] = [];
@@ -44,7 +44,7 @@ export function setSponsorSkip(enabled: boolean): void {
   const clearNotice = () => { clearTimeout(timer); notice?.remove(); notice = null; };
   const tick = () => {
     const v = video;
-    if (!v || v.paused || v.ended || v.seeking || !Number.isFinite(v.duration) || v.duration <= 0 || currentVideo()?.key !== key) return;
+    if (!v || v.paused || v.ended || v.seeking || !Number.isFinite(v.duration) || v.duration <= 0 || playerVideoId()?.key !== key) return;
     const range = sponsorRanges(segments, cid, v.duration).find((s) => v.currentTime >= s.start && v.currentTime < s.end && !ignored.has(`${s.start}:${s.end}`));
     if (!range) return;
     const resume = v.currentTime, source = v, generation = gen;
@@ -61,7 +61,7 @@ export function setSponsorSkip(enabled: boolean): void {
     const text = document.createElement('span'); text.textContent = '已跳过广告章节';
     const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = '撤销跳过';
     undo.addEventListener('click', () => {
-      if (video === source && gen === generation && currentVideo()?.key === key) {
+      if (video === source && gen === generation && playerVideoId()?.key === key) {
         ignored.add(`${range.start}:${range.end}`);
         source.currentTime = resume;
       }
@@ -74,7 +74,7 @@ export function setSponsorSkip(enabled: boolean): void {
     if (player) { player.append(host); notice = host; timer = window.setTimeout(clearNotice, 10_000); }
   };
   const sync = () => {
-    const current = currentVideo();
+    const current = playerVideoId();
     const next = current && document.querySelector('.bpx-player-video-wrap, #bilibili-player, .bpx-player-container, .bilibili-player')
       ? findPrimaryVideo(document) : null;
     if (next !== video) {

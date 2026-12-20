@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  currentVideo, detailKind, isFeed, isHistory, isHome, isLive, isLiveHome, isMessage, isPage, isSearch,
-  isSpaceAppPath, isWatch, offByUrl, redesignPage, spaceMatch, type Address,
+  currentVideo, detailKind, isFeed, isFestival, isHistory, isHome, isLive, isLiveHome, isMessage, isPage, isSearch,
+  isSpaceAppPath, isWatch, offByUrl, playerVideoId, redesignPage, spaceMatch, type Address,
 } from '../../src/content/routes';
 
 const at = (url: string): Address => new URL(url);
@@ -57,12 +57,17 @@ describe('routes：顶层框架限制', () => {
     expect(isPage(at('https://www.bilibili.com/v/popular/all'))).toBe(false);
   });
 
-  it('isPage 排除活动 / 专题页', () => {
+  it('isPage 排除活动 / 专题页，isFestival 仅在顶层识别活动页', () => {
     expect(isPage(at('https://www.bilibili.com/v/popular/all'))).toBe(true);
     expect(isPage(at('https://t.bilibili.com/123'))).toBe(true);
     expect(isPage(at('https://www.bilibili.com/blackboard/activity.html'))).toBe(false);
     expect(isPage(at('https://www.bilibili.com/festival/2026x'))).toBe(false);
     expect(isPage(at('https://live.bilibili.com/1'))).toBe(false);
+    expect(isFestival(at('https://www.bilibili.com/festival/genshinbilibilionly?bvid=BV1aDCXzcE9K'))).toBe(true);
+    expect(isFestival(at('https://www.bilibili.com/zh-cn/festival/2026x'))).toBe(true);
+    expect(isFestival(at('https://www.bilibili.com/video/BV1xx411c7mD'))).toBe(false);
+    stubFrame(true);
+    expect(isFestival(at('https://www.bilibili.com/festival/2026x'))).toBe(false);
   });
 });
 
@@ -106,6 +111,7 @@ describe('routes：详情页与设置分组', () => {
     expect(redesignPage(at('https://www.bilibili.com/'))).toBe('home');
     expect(redesignPage(at('https://www.bilibili.com/video/BV1xx411c7mD'))).toBe('watch');
     expect(redesignPage(at('https://www.bilibili.com/bangumi/play/ep12345'))).toBe('watch');
+    expect(redesignPage(at('https://www.bilibili.com/festival/genshinbilibilionly?bvid=BV1aDCXzcE9K'))).toBe('watch');
     expect(redesignPage(at('https://live.bilibili.com/123'))).toBe('live');
     expect(redesignPage(at('https://t.bilibili.com/'))).toBe('feed');
     expect(redesignPage(at('https://t.bilibili.com/123'))).toBe('feed');
@@ -125,6 +131,14 @@ describe('routes：视频与原版开关', () => {
     expect(currentVideo(at('https://www.bilibili.com/video/BV1xx411c7mD?p=abc'))).toBeNull();
     expect(currentVideo(at('https://www.bilibili.com/list/watchlater?bvid=BV1xx411c7mD'))).toBeNull();
     expect(currentVideo(at('https://www.bilibili.com/bangumi/play/ep123'))).toBeNull();
+  });
+
+  it('playerVideoId 额外支持活动页 ?bvid= 参数', () => {
+    expect(playerVideoId(at('https://www.bilibili.com/video/BV1xx411c7mD'))).toEqual({ bvid: 'BV1xx411c7mD', part: 1, key: 'BV1xx411c7mD:1' });
+    expect(playerVideoId(at('https://www.bilibili.com/festival/genshinbilibilionly?bvid=BV1aDCXzcE9K'))).toEqual({ bvid: 'BV1aDCXzcE9K', part: 1, key: 'BV1aDCXzcE9K:1' });
+    expect(playerVideoId(at('https://www.bilibili.com/festival/genshinbilibilionly?bvid=BV1aDCXzcE9K&p=2'))).toEqual({ bvid: 'BV1aDCXzcE9K', part: 2, key: 'BV1aDCXzcE9K:2' });
+    expect(playerVideoId(at('https://www.bilibili.com/festival/2026x'))).toBeNull();
+    expect(playerVideoId(at('https://www.bilibili.com/list/watchlater?bvid=BV1xx411c7mD'))).toBeNull();
   });
 
   it('offByUrl', () => {

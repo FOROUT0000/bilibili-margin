@@ -9,8 +9,8 @@
  */
 import type { RedesignPage } from '../shared/settings';
 
-/** 换皮类型：播放页 / 搜索页 / 其他接管页（空间、番剧、专栏、动态…）/ 直播间 */
-export type SkinKind = 'watch' | 'search' | 'page' | 'live';
+/** 换皮类型：播放页 / 搜索页 / 其他接管页（空间、番剧、专栏、动态…）/ 直播间 / 活动页（仅顶栏与播放器） */
+export type SkinKind = 'watch' | 'search' | 'page' | 'live' | 'festival';
 /** 详情页类型：图文 / 单条动态 / 专栏 / 番剧播放 */
 export type DetailKind = 'opus' | 'dyn' | 'read' | 'bangumi';
 
@@ -39,6 +39,9 @@ export const isLive = (loc: Address = location): boolean =>
   host('live.bilibili.com')(loc) && /^\/\d+\/?$/.test(loc.pathname) && top();
 export const isLiveHome = (loc: Address = location): boolean =>
   host('live.bilibili.com')(loc) && loc.pathname === '/' && top();
+/** 活动页 / 专题页（/festival/…）：仅顶层生效顶栏与播放器修改，不改活动页主体 */
+export const isFestival = (loc: Address = location): boolean =>
+  WWW(loc) && new RegExp(`^/${LOC}festival(?:/|$)`).test(loc.pathname) && top();
 /** 映间不接管的 www 子路径：活动页、专题页等 */
 const SKIP = /^\/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?\/)?(?:blackboard|correspond|v\/topic|festival|bnj|ssr)/;
 /** 除首页、播放页外的 B 站页面（空间、番剧、动态、历史、专栏、稍后再看…），只在顶层 */
@@ -79,7 +82,7 @@ export const offByUrl = (loc: Address = location): boolean => new URLSearchParam
 export function redesignPage(loc: Address = location): RedesignPage | undefined {
   if (isHome(loc)) return 'home';
   const detail = detailKind(loc);
-  if (isWatch(loc) || detail === 'bangumi') return 'watch';
+  if (isWatch(loc) || isFestival(loc) || detail === 'bangumi') return 'watch';
   if (isLive(loc) || isLiveHome(loc)) return 'live';
   if (isFeed(loc) || detail === 'dyn' || detail === 'opus') return 'feed';
 }
@@ -89,4 +92,15 @@ export function currentVideo(loc: Address = location): { bvid: string; part: num
   const bvid = loc.pathname.match(/\/video\/(BV[0-9A-Za-z]{10})(?:\/|$)/)?.[1];
   const part = new URLSearchParams(loc.search).get('p') ?? '1';
   return WWW(loc) && bvid && /^[1-9]\d*$/.test(part) ? { bvid, part: Number(part), key: `${bvid}:${part}` } : null;
+}
+
+/** 播放器当前视频标识：普通视频页取路径 BV 号，活动页取 ?bvid=BV…（分 P 默认 1） */
+export function playerVideoId(loc: Address = location): { bvid: string; part: number; key: string } | null {
+  const plain = currentVideo(loc);
+  if (plain) return plain;
+  if (!isFestival(loc)) return null;
+  const params = new URLSearchParams(loc.search);
+  const bvid = params.get('bvid')?.match(/^(BV[0-9A-Za-z]{10})$/)?.[1];
+  const part = params.get('p') ?? '1';
+  return bvid && /^[1-9]\d*$/.test(part) ? { bvid, part: Number(part), key: `${bvid}:${part}` } : null;
 }

@@ -19,7 +19,7 @@ import { installAppNavigation } from './navigation';
 import { setSponsorSkip } from './sponsor-skip';
 import { applyAppearance } from './appearance';
 import { guardWatchSearchKeys } from './watch-search-keys';
-import { detailKind, isFeed, isHistory, isHome, isLive, isLiveHome, isMessage, isPage, isSearch, isSpaceAppPath, isWatch, offByUrl, redesignPage, spaceMatch, type SkinKind } from './routes';
+import { detailKind, isFeed, isFestival, isHistory, isHome, isLive, isLiveHome, isMessage, isPage, isSearch, isSpaceAppPath, isWatch, offByUrl, redesignPage, spaceMatch, type SkinKind } from './routes';
 
 // Firefox：内容脚本自带的 fetch 以扩展身份发请求，B 站接口收不到登录 cookie（一直显示未登录）。
 // Firefox 另给了页面身份的 content.fetch，B 站自家域名的请求改走它；其他域名（天气等）照旧。Chrome 没有 content，不受影响。
@@ -117,7 +117,7 @@ function applyGlobalUi(s: Settings): void {
   const jumpEnabled = active && s.danmakuJump;
   const generation = ++jumpsGeneration;
   if (jumps) jumps.setDanmakuJump(jumpEnabled);
-  else if (jumpEnabled && isWatch()) {
+  else if (jumpEnabled && (isWatch() || isFestival())) {
     load('danmaku-jump').then(module => {
       jumps = module;
       if (generation === jumpsGeneration) module.setDanmakuJump(true);
@@ -176,7 +176,8 @@ function rememberHd(settings: Settings): void {
 }
 function skinStyle(kind: SkinKind | 'live-home', theme: string): HTMLStyleElement {
   const de = document.documentElement;
-  de.classList.add('margin-skin', `margin-${kind}`);
+  if (kind !== 'festival') de.classList.add('margin-skin');
+  de.classList.add(`margin-${kind}`);
   de.classList.toggle('margin-vote', kind === 'page' && /^\/vote\/h5\/(?:index\/?)?$/.test(location.pathname));
   const dk = kind === 'page' ? detailKind() : null;
   if (dk) { de.classList.add('margin-detail'); de.dataset.marginDetail = dk; }
@@ -234,7 +235,7 @@ async function startWatch(kind: SkinKind = 'watch'): Promise<void> {
   const settings = await startupSettings().catch(error => { unskin(kind); throw error; });
   if (settingsReload) { unskin(kind); return; }
   // 屏蔽词在原生页面独立生效；即使关闭了「其他页面重设计」，只开过滤也能用
-  if (settings.enabled && kind !== 'live') startNativeFilter(kind, settings);
+  if (settings.enabled && kind !== 'live' && kind !== 'festival') startNativeFilter(kind, settings);
   const on = redesignOn(settings);
   setSkinMirror(on ? settings.theme : '0');
   if (!on) { unskin(kind); return; }
@@ -363,6 +364,10 @@ async function start(): Promise<void> {
   if (isSearch()) return startWatch('search');
   if (isLiveHome()) return startLiveHome();
   if (isLive()) return startWatch('live');
+  if (isFestival()) {
+    guardWatchSearchKeys();
+    return startWatch('festival');
+  }
   if (!isHome() && isPage()) return startWatch('page');
   if (!isHome()) return;
   if (sessionStorage.getItem('margin:off') || offByUrl()) { backPill(); return; }
