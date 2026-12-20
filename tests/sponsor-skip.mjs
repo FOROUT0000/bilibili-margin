@@ -15,18 +15,26 @@ const ctx = await chromium.launchPersistentContext(dir, {
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--autoplay-policy=no-user-gesture-required'],
 });
 try {
-  await installMocks(ctx, (u) => u.includes('/x/web-interface/view?') ? { code: 0, data: { pages: [{ page: 1, cid: 101 }, { page: 2, cid: 102 }] } } : null);
+  await installMocks(ctx, (u) => u.includes('/x/web-interface/view?') ? { code: 0, data: { pages: [{ page: 1, cid: 101 }, { page: 2, cid: 102 }, { page: 3, cid: 103 }] } } : null);
   await ctx.addInitScript(() => sessionStorage.setItem('margin:intro-played', '1'));
   let providerCalls = 0;
   let providerSeen;
   const firstProvider = new Promise((resolve) => { providerSeen = resolve; });
   let retiredCalls = 0;
+  let fallbackCalls = 0;
+  await ctx.route('https://api.bilibili.com/x/player/v2?**', async route => {
+    assert.equal(new URL(route.request().url()).searchParams.get('cid'), '103');
+    fallbackCalls++;
+    if (fallbackCalls === 1) return route.fulfill({status: 503});
+    await route.fulfill({ json: { code: 0, data: { cid: 103, view_points: [{content:'广告',from:5,to:15}] } } });
+  });
   await ctx.route('https://bsbsb.top/**', route => { retiredCalls++; return route.abort(); });
   await ctx.route('https://api.bilibili.com/x/player/wbi/v2?**', async route => {
     providerCalls++;
     const url = new URL(route.request().url());
     assert.equal(url.searchParams.get('bvid'), bvid);
     const cid = url.searchParams.get('cid');
+    if (cid === '103') return route.fulfill({status: 503});
     const chapter = (content, from, to) => ({ content, from, to });
     const view_points = cid === '101'
       ? [chapter('广告', 10, 20), chapter('恰饭时间', 18, 25), chapter('如何关闭广告', 45, 50)]
@@ -120,6 +128,16 @@ try {
   await nestedVideo.evaluate(async v => { await v.play(); v.currentTime = 31; });
   await page.locator('#margin-sponsor-notice button').waitFor();
   assert.ok(await nestedVideo.evaluate(v => v.currentTime >= 40));
+  assert.equal(fallbackCalls, 0, 'no redundant request while chapters are available');
+  await page.evaluate(() => history.pushState({}, '', '?p=3'));
+  await page.locator('#margin-sponsor-notice').getByRole('button', {name:'重试'}).waitFor();
+  assert.equal(fallbackCalls, 1);
+  await nestedVideo.evaluate(v => {v.currentTime = 6;});
+  await page.locator('#margin-sponsor-notice').getByRole('button', {name:'重试'}).click();
+  await page.locator('#margin-sponsor-notice').getByRole('button', {name:'撤销跳过'}).waitFor();
+  assert.equal(fallbackCalls, 2);
+  assert.ok(await nestedVideo.evaluate(v => v.currentTime >= 15));
+  console.log('PASS first-party fallback, unavailable status and manual retry');
   await settings({ sponsorSkip: false });
   assert.equal(retiredCalls, 0);
   assert.deepEqual(errors, []);

@@ -46,15 +46,16 @@ function courseTitle(pod: Element): string {
 }
 
 function readEpisodes(root: Element, selector: string): EpisodeEntry[] {
-  return [...root.querySelectorAll<HTMLElement>(selector)]
+  const episodes = [...root.querySelectorAll<HTMLElement>(selector)]
     .map((element) => {
       const title = normalizeProgressTitle(
         element.querySelector('.title')?.textContent || element.textContent,
       );
       const durationSeconds = parseDuration(element.querySelector('.stats')?.textContent);
       return { element, title, durationSeconds };
-    })
-    .filter((episode) => episode.title && episode.durationSeconds > 0);
+    });
+  // An incomplete list changes both the active index and the total. Fall back to this video.
+  return episodes.every(episode => episode.title && episode.durationSeconds > 0) ? episodes : [];
 }
 
 function activeEpisodeIndex(episodes: EpisodeEntry[]): number {
@@ -139,8 +140,8 @@ export class VideoProgressController {
   private lastRenderedAt = 0;
   private lastHref = location.href;
 
-  constructor(container: HTMLElement, enabled = false, mode: VideoProgressMode = 'floating', still = false) {
-    this.mode = mode === 'docked' ? 'docked' : 'floating';
+  constructor(container: HTMLElement) {
+    this.mode = 'floating';
     const onMinimize = () => this.setMinimized(!this.minimized);
     this.floatingView = new VideoProgressView(container, { docked: false, onMinimize });
     this.dockHost = document.createElement('div');
@@ -149,11 +150,10 @@ export class VideoProgressController {
     const dockRoot = this.dockHost.attachShadow({ mode: 'open' });
     const style = document.createElement('style');
     style.textContent = vpCss;
+    container.append(style.cloneNode(true));
     dockRoot.append(style);
     this.dockedView = new VideoProgressView(dockRoot, { docked: true, onMinimize });
-    this.setStill(still);
     document.addEventListener('margin:page-dispose', this.onDispose, { once: true });
-    if (enabled) this.update(true, this.mode);
   }
 
   update(enabled: boolean, mode: VideoProgressMode, still = this.still): void {
@@ -194,7 +194,7 @@ export class VideoProgressController {
     addEventListener('popstate', this.onNavigate, { signal });
     addEventListener('hashchange', this.onNavigate, { signal });
     document.addEventListener('click', this.onDocumentClick, { capture: true, signal });
-    this.stopTick = every(1500, this.onTick, { immediate: true });
+    this.stopTick = every(1500, this.onTick);
     this.sync();
   }
 
@@ -241,7 +241,9 @@ export class VideoProgressController {
   };
 
   private readonly onTick = (): void => {
-    this.sync();
+    if (location.href !== this.lastHref || this.video !== findVideo() ||
+        this.observedPod !== document.querySelector('.video-pod') ||
+        (this.mode === 'docked' && !this.dockHost.isConnected)) this.sync();
   };
 
   private readonly onTimeUpdate = (): void => {
@@ -315,6 +317,7 @@ export class VideoProgressController {
     this.podObserver ??= new MutationObserver(() => this.scheduleRefresh(250));
     this.podObserver.observe(pod, {
       childList: true,
+      characterData: true,
       subtree: true,
       attributes: true,
       attributeFilter: ['class'],

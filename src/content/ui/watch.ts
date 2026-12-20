@@ -43,7 +43,7 @@ import type { BinaryTheme, SunMoon } from './sun-moon';
 import { WatchHdrController } from './watch-hdr';
 import { isCompactWatchViewport } from './watch-compact';
 import { WatchHdController } from './watch-hd';
-import { VideoProgressController } from './video-progress';
+import type { VideoProgressController } from './video-progress';
 import { installRightDragGuard, isGestureContextMenu } from './gesture-guard';
 import type { SkinKind } from '../routes';
 
@@ -248,12 +248,7 @@ export class WatchSkin {
     if (isWatch || kind === 'live' || isFestival) this.watchHeaderAutoHide();
     if (isWatch) {
       this.hd = new WatchHdController(settings);
-      this.videoProgress = new VideoProgressController(
-        this.app,
-        settings.videoProgress,
-        settings.videoProgressMode,
-        settings.reduceMotion || !settings.uiEffects,
-      );
+      if (settings.videoProgress) void this.syncVideoProgress();
       this.ensureReplySeek();
       startTriple();
       podProgress();
@@ -287,7 +282,8 @@ export class WatchSkin {
       if (prev.videoGlow !== s.videoGlow) this.syncGlow?.();
       this.hdr?.update(s);
       this.hd?.update(s);
-      this.videoProgress?.update(s.videoProgress, s.videoProgressMode, s.reduceMotion || !s.uiEffects);
+      if (this.kind === 'watch' && (s.videoProgress !== prev.videoProgress || s.videoProgressMode !== prev.videoProgressMode ||
+          s.reduceMotion !== prev.reduceMotion || s.uiEffects !== prev.uiEffects)) void this.syncVideoProgress();
     }
     this.filter.update(s);
     if (prev.reduceMotion !== s.reduceMotion || prev.theme !== s.theme || JSON.stringify(prev.bg) !== JSON.stringify(s.bg)) this.applyTheme();
@@ -299,6 +295,21 @@ export class WatchSkin {
     if (prev.watchHeaderHide !== s.watchHeaderHide || prev.headerStatic !== s.headerStatic) this.syncHeaderHide?.();
     this.head.setMsgRemind(s.msgRemind);
     this.panel.sync(s);
+  }
+
+  private async syncVideoProgress(): Promise<void> {
+    if (!this.videoProgress && this.settings.videoProgress) {
+      try {
+        const { VideoProgressController } = await import('./video-progress');
+        if (!this.settings.videoProgress || !this.app.isConnected) return;
+        this.videoProgress ??= new VideoProgressController(this.app);
+      } catch {
+        if (this.settings.videoProgress) toast(this.app, '进度卡片加载失败，请刷新页面后重试。');
+        return;
+      }
+    }
+    const s = this.settings;
+    this.videoProgress?.update(s.videoProgress, s.videoProgressMode, s.reduceMotion || !s.uiEffects);
   }
 
   private async openMusic(): Promise<void> {

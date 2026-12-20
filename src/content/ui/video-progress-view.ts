@@ -61,7 +61,7 @@ export class VideoProgressView {
     this.totalEl = h('strong', {}, '0:00');
     const grid = h('div', { class: 'vp-grid' },
       this.episodeCell,
-      h('div', { class: 'vp-stat' }, h('span', {}, '已观看'), this.watchedEl),
+      h('div', { class: 'vp-stat' }, h('span', {}, '播放至'), this.watchedEl),
       h('div', { class: 'vp-stat' }, h('span', {}, '总时长'), this.totalEl));
 
     this.el = h('aside', {
@@ -88,8 +88,8 @@ export class VideoProgressView {
 
   render(snapshot: VideoProgressSnapshot): void {
     this.el.dataset.kind = snapshot.kind;
-    this.el.setAttribute('aria-label', snapshot.kind === 'collection' ? '课程合集进度' : '视频播放进度');
-    this.eyebrow.textContent = snapshot.kind === 'collection' ? '当前课程进度' : '当前视频进度';
+    this.el.setAttribute('aria-label', snapshot.kind === 'collection' ? '合集播放进度' : '视频播放进度');
+    this.eyebrow.textContent = snapshot.kind === 'collection' ? '当前合集进度' : '当前视频进度';
 
     const title = snapshot.title || '当前视频';
     if (this.titleEl.textContent !== title) this.titleEl.textContent = title;
@@ -100,7 +100,7 @@ export class VideoProgressView {
     if (this.percentEl.textContent !== percentText) this.percentEl.textContent = percentText;
     const width = `${percent}%`;
     if (this.fill.style.width !== width) this.fill.style.width = width;
-    this.bar.setAttribute('aria-label', snapshot.kind === 'collection' ? '合集学习进度' : '视频播放进度');
+    this.bar.setAttribute('aria-label', this.el.getAttribute('aria-label')!);
     this.bar.setAttribute('aria-valuenow', String(Math.round(percent * 10) / 10));
 
     this.episodeCell.hidden = snapshot.kind !== 'collection';

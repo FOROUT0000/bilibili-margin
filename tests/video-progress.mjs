@@ -49,7 +49,7 @@ try {
   await page.locator('#margin-watch-top .top').waitFor();
 
   const panel = page.locator('#margin-watch-top .vp');
-  assert.equal(await panel.isVisible(), false, 'video progress panel is off by default');
+  assert.equal(await panel.count(), 0, 'disabled progress panel is not mounted on startup');
 
   await page.evaluate(async () => {
     const video = document.querySelector('video');
@@ -84,14 +84,14 @@ try {
   assert.equal(await toggle.getAttribute('aria-checked'), 'true');
   await page.waitForFunction(() => document.getElementById('margin-watch-top').shadowRoot
     .querySelector('[aria-label="视频进度悬浮窗"]')?.getAttribute('aria-checked') === 'true');
-  assert.equal(await worker.evaluate(async () => {
-    const settings = (await chrome.storage.local.get('margin:settings'))['margin:settings'];
-    return settings.videoProgress;
-  }), true);
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
 
   await panel.waitFor({ state: 'visible' });
+  assert.equal(await worker.evaluate(async () => {
+    const settings = (await chrome.storage.local.get('margin:settings'))['margin:settings'];
+    return settings.videoProgress;
+  }), true);
   assert.equal(await panel.locator('.vp-eyebrow').textContent(), '当前视频进度');
   assert.equal(await panel.locator('.vp-title').textContent(), '离线冒烟测试视频');
   assert.equal(await panel.locator('.vp-percent').textContent(), '20.0%');
@@ -124,7 +124,8 @@ try {
   await seek(2);
   await page.waitForFunction(() => document.getElementById('margin-watch-top').shadowRoot
     .querySelector('.vp-percent')?.textContent === '36.8%');
-  assert.equal(await panel.locator('.vp-eyebrow').textContent(), '当前课程进度');
+  assert.equal(await panel.locator('.vp-eyebrow').textContent(), '当前合集进度');
+  assert.equal(await panel.locator('.vp-stat:not(.vp-ep) span').first().textContent(), '播放至');
   assert.equal(await panel.locator('.vp-title').textContent(), '网课合集');
   assert.equal(await panel.locator('.vp-ep').isVisible(), true);
   assert.equal(await panel.locator('.vp-ep strong').textContent(), '第 2 / 3 集');
@@ -212,10 +213,6 @@ try {
   assert.equal(await modeFloating.getAttribute('aria-checked'), 'true');
   await modeDocked.click();
   assert.equal(await modeDocked.getAttribute('aria-checked'), 'true');
-  assert.equal(await worker.evaluate(async () => {
-    const settings = (await chrome.storage.local.get('margin:settings'))['margin:settings'];
-    return settings.videoProgressMode;
-  }), 'docked');
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
 
@@ -223,6 +220,10 @@ try {
   const dockPanel = dockHost.locator('.vp');
   await dockHost.waitFor({ state: 'visible' });
   await dockPanel.waitFor({ state: 'visible' });
+  assert.equal(await worker.evaluate(async () => {
+    const settings = (await chrome.storage.local.get('margin:settings'))['margin:settings'];
+    return settings.videoProgressMode;
+  }), 'docked');
   assert.equal(await panel.isVisible(), false);
   assert.equal(await dockPanel.evaluate((element) => getComputedStyle(element).position), 'static');
   assert.equal(await dockPanel.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(26, 26, 28)');
