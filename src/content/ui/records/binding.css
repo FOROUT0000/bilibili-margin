@@ -113,8 +113,11 @@
 #app #bubble{max-width:min(280px,65%);z-index:2}
 #app #hoverTitle{position:absolute;top:65%;pointer-events:none;color:var(--ink);font-size:clamp(12px,1.45vh,16px);transform:translateX(-50%);max-width:22%;text-align:center;text-shadow:0 2px 9px #08101750}
 #app #fallback{position:absolute;top:24%;height:39%;left:3%;right:3%;display:flex;align-items:center;justify-content:center;gap:1.5vw}
-#app #fallback button{width:14vw;height:14vw;max-height:29vh;max-width:29vh;white-space:normal;border-radius:8px;align-items:flex-end;padding:15px;overflow:hidden;background-color:var(--k-panel-bg);background-size:cover;box-shadow:var(--k-panel-shadow)}
-#app #fallback button[aria-current=true]{width:21vw;height:21vw;max-width:36vh;max-height:36vh;outline:1px solid var(--warm)}
+#app #fallback button{display:grid;width:min(15vw,26vh);min-width:0;height:auto;gap:10px;align-items:center;padding:0;background:transparent;color:var(--ink)}
+#app #fallback button[aria-current=true]{width:min(23vw,34vh);color:var(--warm)}
+#app #fallback img{display:block;width:100%;aspect-ratio:384/352;pointer-events:none;filter:drop-shadow(0 8px 12px #060b1638)}
+#app #fallback span{min-width:0;font-size:clamp(12px,1.5vh,16px);line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app #fallback button:is(:hover,:focus-visible){color:var(--warm);text-decoration:underline;text-underline-offset:4px}
 #app #message{max-width:90%;margin:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #app #credit{min-width:0}
 #app #singer{min-width:0}

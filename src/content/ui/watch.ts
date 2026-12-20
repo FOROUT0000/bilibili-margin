@@ -4,6 +4,7 @@
  * Also assembles watch-page-specific features: HDR enhancement, HD split view, Listening Mode, the triple animation, Watch Later resume, and more.
  */
 import { addCurrentTrack } from '../listening-queue';
+import { attachVideoGlow } from './video-glow';
 import { watchLights } from './watch-lights';
 import { every } from '../sched';
 import type { Settings } from '../../shared/settings';
@@ -77,6 +78,7 @@ export class WatchSkin {
   private wideDone = '';
   private media = matchMedia('(prefers-color-scheme: dark)');
   private themeWriter = new ThemeWriter();
+  private syncGlow?: () => void;
   private hdr?: WatchHdrController;
   private hd?: WatchHdController;
   private music: Promise<{ open: () => void }> | null = null;
@@ -261,6 +263,7 @@ export class WatchSkin {
     this.app.classList.toggle('header-static', this.settings.headerStatic);
     if (this.kind === 'watch') {
       this.syncPlayerCompatibility();
+      if (prev.videoGlow !== s.videoGlow) this.syncGlow?.();
       this.hdr?.update(s);
       this.hd?.update(s);
     }
@@ -280,6 +283,7 @@ export class WatchSkin {
     try {
       this.music ??= import('./music-mode').then(module => {
         const mode = module.createMusicMode(active => {
+          this.syncGlow?.();
           this.bg.cap(active ? 24 : 30);
           this.screenSync?.();
         }, t => this.selectTheme(t, mode.theme), fade => this.revealTheme(fade, mode.theme), opaque => this.bg.hold('record', opaque));
@@ -367,6 +371,7 @@ export class WatchSkin {
   private syncPlayerCompatibility(): void {
     const de = document.documentElement;
     de.classList.toggle('margin-rtx-compat', this.settings.rtxCompat);
+    de.classList.toggle('margin-hide-end-recs', this.settings.hideEndRecs);
     de.classList.toggle('margin-player-square', !this.settings.playerCorners);
   }
 
@@ -377,6 +382,21 @@ export class WatchSkin {
     let video: HTMLVideoElement | null = null;
     let area: HTMLElement | null = null;
     let events: AbortController | undefined;
+    let glowVideo: HTMLVideoElement | null = null;
+    let stopGlow: (() => void) | undefined;
+    this.syncGlow = () => {
+      const next = this.settings.videoGlow && video instanceof HTMLVideoElement &&
+        !de.classList.contains('margin-listening-bg') ? video : null;
+      if (next === glowVideo) return;
+      stopGlow?.();
+      stopGlow = undefined;
+      glowVideo = null;
+      const player = next?.closest<HTMLElement>('.bpx-player-container');
+      if (next && player) {
+        glowVideo = next;
+        stopGlow = attachVideoGlow(next, player);
+      }
+    };
     const syncPlaying = () => {
       if (disposed) return;
       const playing = !!video && !video.paused && !video.ended && video.readyState >= 2
@@ -415,6 +435,7 @@ export class WatchSkin {
       }
       syncVideoFit();
       syncPlaying();
+      this.syncGlow?.();
       hdr.sync(video);
     };
     const playerNodes = 'video, bwp-video, .bpx-player-video-area, .bpx-player-control-bottom-right, .bpx-player-ctrl-wide, .bpx-player-ctrl-web';
@@ -445,6 +466,9 @@ export class WatchSkin {
       disposed = true;
       stopSync();
       cancelAnimationFrame(videoSyncFrame);
+      stopGlow?.();
+      this.syncGlow = undefined;
+      de.classList.remove("margin-hide-end-recs");
       playerObserver.disconnect();
       resize.disconnect();
       events?.abort();
@@ -473,6 +497,23 @@ export class WatchSkin {
     };
     const lifetime = new AbortController();
     const { signal } = lifetime;
+    // Native title links can point back to the current part. Preserve timestamps and other parts.
+    const titleLink = (e: Event) => {
+      if (!(e.target instanceof Element)) return;
+      const link = e.target.closest<HTMLAnchorElement>('a[href]');
+      if (!link || !(link.matches('.video-title') || link.closest('h1.video-title')
+          || link.querySelector('h1.video-title, .video-info-title .video-title'))) return;
+      const here = new URL(location.href), dest = new URL(link.href, here);
+      if (dest.origin !== here.origin || !/^\/video\//.test(here.pathname)
+          || dest.pathname.replace(/\/$/, '') !== here.pathname.replace(/\/$/, '')
+          || (dest.searchParams.get('p') || '1') !== (here.searchParams.get('p') || '1')
+          || dest.hash || [...dest.searchParams.keys()].some(k => !['p','spm_id_from','vd_source'].includes(k))) return;
+      if (e instanceof MouseEvent && (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener('click', titleLink, { capture: true, signal });
+    document.addEventListener('dragstart', titleLink, { capture: true, signal });
     let lastState = '';
     let syncVideo: (() => void) | undefined;
     let bgmEl: HTMLElement | null = null;
@@ -871,12 +912,12 @@ export class WatchSkin {
       if (!canAutoHide() || scrollFrame) return;
       scrollFrame = requestAnimationFrame(onScroll);
     }, listen);
-    // HD 分栏布局下整页不滚，改由左右独立滚动栏驱动顶栏下滚自动隐藏。
+    // 仅左栏滚动控制 HD 顶栏，右栏滚动不能改变播放器的可用高度。
     const panePosition = new WeakMap<Element, { y: number; height: number }>();
     document.addEventListener('scroll', (e) => {
       if (!de.classList.contains('margin-watch-hd-active') || compact || !scrollHideEnabled()) return;
       const target = e.target;
-      if (!(target instanceof HTMLElement) || !target.matches('.left-container, .right-container-inner, .right-container')) return;
+      if (!(target instanceof HTMLElement) || !target.matches('.video-container-v1 > .left-container, .playlist-container > .playlist-container--left')) return;
       const y = target.scrollTop;
       const height = target.clientHeight;
       const previous = panePosition.get(target);

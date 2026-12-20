@@ -60,24 +60,33 @@ interface Prefs {
 
   const hasPlayer = (): boolean => getPlayer() !== null;
 
+  const collectionSelector = '.video-pod__list.section, .base-video-sections, .base-video-sections-v1';
+  const partSelector = '.multip, .multi-page, .multi-page-v1, .video-pod__list';
   const Scene = {
     settle(): SceneKind {
       if (/\/bangumi\/play\/ep\d+/.test(location.pathname)) return 'bangumi';
-      if (document.querySelector('.multip, .multi-page, .multi-page-v1')) return 'multiPage';
-      // .section 是合集，没有 .section 的 .video-pod__list 是分P
-      const podList = document.querySelector('.video-pod__list');
-      if (podList && !document.querySelector('.video-pod__list.section')) return 'multiPage';
-      if (document.querySelector('.video-pod__list.section, .base-video-sections, .base-video-sections-v1')) {
-        return 'collection';
-      }
+      // 合集容器里也会有分 P 列表。按所属合集判定，避免读到子列表的 1/1。
+      if (document.querySelector(collectionSelector)) return 'collection';
+      if (document.querySelector(partSelector)) return 'multiPage';
       return 'single';
     },
 
-    collectionProgress(): Progress | null {
-      const el = document.querySelector('.video-pod__header .amt, .list-count');
-      if (!el) return null;
-      const m = (el.textContent ?? '').match(/(\d+)\s*\/\s*(\d+)/);
-      return m ? { current: Number(m[1]), total: Number(m[2]) } : null;
+    collectionProgress(kind: 'collection' | 'multiPage'): Progress | null {
+      const root = document.querySelector(kind === 'collection' ? collectionSelector : partSelector);
+      if (!root) return null;
+      const scope = root.closest('.base-video-sections, .base-video-sections-v1, .video-pod') ?? root;
+      const counters = scope.querySelectorAll('.video-pod__header .amt, .list-count');
+      let result: Progress | null = null;
+      for (const el of counters) {
+        if (kind === 'collection' && el.closest('.multi-page, .multi-page-v1, .multip')) continue;
+        const m = el.textContent?.match(/(\d+)\s*[/／]\s*(\d+)/);
+        if (!m) continue;
+        const current = Number(m[1]), total = Number(m[2]);
+        if (!current || current > total) return null;
+        if (result && (result.current !== current || result.total !== total)) return null;
+        result = { current, total };
+      }
+      return result;
     },
 
     bangumiProgress(): Progress | null {
@@ -157,7 +166,7 @@ interface Prefs {
       }
       if (kind === 'single') return { pref: 'recommend', ok: true };
 
-      const p = Scene.collectionProgress();
+      const p = Scene.collectionProgress(kind);
       if (!p) return { pref: kind, ok: null };
       return { pref: kind, ok: p.current < p.total };
     },

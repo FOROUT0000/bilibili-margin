@@ -492,6 +492,8 @@ function applyFont(s: Settings): void {
     document.dispatchEvent(new Event('margin:radius'));
   }
   set('--margin-player-rk', on && !s.playerCorners ? '0' : null);
+  de.toggleAttribute('data-margin-comment-opacity', on && s.commentOpacity >= 0);
+  set('--margin-comment-opacity', on && s.commentOpacity >= 0 ? s.commentOpacity + '%' : null);
   set('--margin-cfs', on && s.commentSize !== 14 ? `${s.commentSize}px` : null);
   set('--margin-dfs', on && s.dynamicSize !== 16 ? `${s.dynamicSize}px` : null);
   de.classList.toggle('margin-player-square', on && !s.playerCorners);

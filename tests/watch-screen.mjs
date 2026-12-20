@@ -74,6 +74,14 @@ try {
       list.innerHTML = '<span class="list-count">1/3</span>';
       document.body.prepend(list);
     });
+    await page.evaluate(() => {
+      const other = document.createElement('div');
+      other.className = 'multip';
+      other.innerHTML = '<span class="list-count">1/1</span>';
+      document.body.prepend(other);
+    });
+    assert.equal(await ended(), 0, 'unrelated 1/1 count must not stop an active collection');
+    await page.locator('.multip').first().evaluate(el => el.remove());
     assert.equal(await ended(), 0, 'middle of collection should advance');
     await page.locator('.list-count').first().evaluate(node => { node.textContent = '3/3'; });
     assert.equal(await ended(), 2, 'last item should pause');

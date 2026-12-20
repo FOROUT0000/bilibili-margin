@@ -18,6 +18,11 @@ const setChromeMock = () => {
   };
 };
 
+it('评论底色默认跟随主题，导入时保留全透明并拒绝非法值', () => {
+  for (const value of [0, 55, 100]) expect(sanitizeSettings({ commentOpacity: value })?.commentOpacity).toBe(value);
+  for (const value of [null, '80', 101, -10, 1.5]) expect(sanitizeSettings({ commentOpacity: value })?.commentOpacity).toBe(-1);
+});
+
 describe('settings 迁移（merge / loadSettings）', () => {
   it('旧版配色不再写回，仍保留主题与命令面板动画速度', async () => {
     store.set('margin:settings', { palette: 'mist', theme: 'dark', paletteSpeed: 125 });

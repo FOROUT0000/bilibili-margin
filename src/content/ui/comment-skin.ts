@@ -34,7 +34,17 @@ const SKINS: Record<string, string> = {
     :host-context(.margin-watch-hd-active) :is(button, bili-text-button, #reply) { white-space: nowrap; flex-shrink: 0; }
     :host-context(.margin-watch-hd-active) #pubdate { flex: 1 0 100%; min-width: 0; white-space: nowrap; flex-wrap: nowrap; gap: 4px; align-items: center; }
     :host-context(.margin-watch-hd-active) [data-margin-location-label] { overflow: hidden; text-overflow: ellipsis; }
-    :host([data-margin-hd-actions]) :has(> #reply) { display:flex; flex-wrap:wrap; align-items:center; height:auto; }
+    :host([data-margin-hd-actions]), :host([data-margin-hd-actions]) :has(> :is(#reply,#more,#pubdate)) {
+      box-sizing:border-box; max-width:100% !important; min-width:0 !important; height:auto !important;
+    }
+    :host([data-margin-hd-actions]) :has(> :is(#reply,#more)) {
+      display:flex; flex-wrap:wrap !important; align-items:center; row-gap:4px;
+    }
+    :host([data-margin-hd-actions]) :is(#more,#reply) {
+      position:relative !important; inset:auto !important; flex:none; margin-inline:0 !important;
+    }
+    :host([data-margin-hd-actions]) #more { margin-inline-start:auto !important; visibility:visible; }
+    :host([data-margin-hd-actions]) #pubdate { flex:1 0 100%; min-width:0; max-width:100%; overflow-wrap:anywhere; }
     :host([data-margin-hd-actions]) #reply:not([hidden]),
     :host([data-margin-hd-actions]) #reply:not([hidden]) button:not([hidden]) {
       display:inline-flex !important; visibility:visible !important; opacity:1 !important;
@@ -46,6 +56,9 @@ const SKINS: Record<string, string> = {
     :host-context(html:not(.margin-skin)) [data-margin-location-label] { display: none !important; }
   `,
   'bili-comments-header-renderer': `
+    :host-context(.margin-watch-hd-active) #navbar { flex-wrap: wrap; gap: 8px; }
+    :host-context(.margin-watch-hd-active) #sort-actions { margin-left: 0 !important; }
+    :host-context(.margin-watch-hd-active) #disabled-commentbox { min-width: 0; max-width: 100%; flex-wrap: wrap; }
     #navbar { align-items: center !important; margin: 0 0 20px !important; padding-top: 0 !important; }
     #title { display: flex !important; align-items: baseline !important; gap: 8px !important; }
     #title h2 { margin: 0 !important; font: 400 24px/1.2 var(--m-serif, serif) !important; letter-spacing: .04em !important; color: var(--m-ink) !important; }
@@ -61,6 +74,14 @@ const SKINS: Record<string, string> = {
     #disabled-commentbox #edit button { border-radius: 999px !important; }
   `,
   'bili-comment-box': `
+    :host-context(.margin-watch-hd-active),
+    :host-context(.margin-watch-hd-active) :is(#editor,#footer,#tools,bili-comment-rich-textarea) {
+      box-sizing: border-box; min-width: 0 !important; max-width: 100% !important;
+    }
+    :host-context(.margin-watch-hd-active) :is(#tools,#footer) {
+      flex-wrap: wrap !important; row-gap: 6px; height: auto !important; overflow: visible !important;
+    }
+    :host-context(.margin-watch-hd-active) #pub { flex-shrink: 0; margin-inline-start: auto; }
     #editor { background: var(--m-chip) !important; border: 0 !important; border-radius: 14px !important; box-shadow: var(--ring) !important; padding: 10px 14px !important; transition: box-shadow .2s, background .2s !important; }
     #editor:hover { background: color-mix(in srgb, var(--m-ink) 7%, transparent) !important; }
     #editor:focus-within, #editor.active { background: var(--m-surface) !important; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--m-accent) 55%, transparent), var(--sh-xs) !important; }
@@ -68,6 +89,9 @@ const SKINS: Record<string, string> = {
     #pub button { border-radius: 999px !important; padding: 0 18px !important; }
   `,
   'bili-comment-rich-textarea': `
+    :host-context(.margin-watch-hd-active) :is(#input,.brt-root,.brt-editor) {
+      min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere;
+    }
     #input, .brt-root, .brt-editor { background: transparent !important; color: var(--m-ink) !important; font-size:var(--margin-cfs,14px)!important;line-height:1.6!important; }
     :host-context(.margin-watch-hd-active) .brt-placeholder, :host-context(.margin-watch-hd-active) [data-placeholder]::before { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brt-placeholder, [data-placeholder]::before { color: var(--m-faint) !important; }
@@ -189,16 +213,19 @@ export function skinComments(more: Record<string, string> = {}): void {
   extra = more;
   loadSettings().then((st) => { if (!signal.aborted) { treeOn = st.replyTree; run(); } }).catch(() => {});
   const stopSettings = onSettingsChange((st) => { if (st.replyTree !== treeOn) { treeOn = st.replyTree; retreeAll(); } });
-  const containers = new WeakSet<Element>();
+  let observed: Element | null = null;
   let updateFrame = 0;
   const run = () => {
     if (signal.aborted) return;
     document.querySelectorAll('bili-comments, bili-comments-popup').forEach(bc => skin(bc));
     for (const ref of children) if (!ref.deref()) children.delete(ref);
     treeOld();
-    const container = document.querySelector('#commentapp, .comment-container');
-    if (container && !containers.has(container)) {
-      containers.add(container);
+    const container = document.querySelector('#commentapp, #margin-hd-comments-slot > #comment, .comment-container');
+    if (observed !== container) {
+      for (const mo of rootObservers) mo.disconnect();
+      rootObservers.clear();
+      observed = container;
+      if (!container) return;
       const mo = new MutationObserver(() => {
         if (!updateFrame) updateFrame = requestAnimationFrame(() => { updateFrame = 0; run(); });
       });
@@ -218,11 +245,24 @@ export function skinComments(more: Record<string, string> = {}): void {
   else document.addEventListener('DOMContentLoaded', observePortals, { once: true, signal });
   const appearance = new MutationObserver(syncDetailFrames);
   appearance.observe(document.documentElement, { attributes: true, attributeFilter: ['data-margin-theme'] });
-  // 前 90 秒每秒补一次（评论区是懒加载的 Web Components）；页面隐藏时暂停
+  // 新内容由局部观察器处理；已有节点稍后才挂 ShadowRoot 时再补扫。
   let n = 0;
-  const stop = every(1000, () => { run(); if (++n > 90) stop(); });
+  const stop = every(1000, () => {
+    n++;
+    if (n <= 5 || n % 5 === 0) run();
+    if (n >= 90) stop();
+  });
+  document.addEventListener('margin:hd-comments', run, { signal });
   let pending = 0;
-  addEventListener('scroll', () => { if (pending) return; pending = window.setTimeout(() => { pending = 0; run(); }, 400); }, { passive: true, signal });
+  const afterScroll = () => {
+    clearTimeout(pending);
+    pending = window.setTimeout(run, 400);
+  };
+  addEventListener('scroll', afterScroll, { passive: true, signal });
+  document.addEventListener('scroll', e => {
+    if (e.target instanceof Element && e.target.matches('.right-container-inner,.right-container,.playlist-container--right')
+        && document.documentElement.classList.contains('margin-watch-hd-active')) afterScroll();
+  }, { passive: true, capture: true, signal });
   document.addEventListener('margin:page-dispose', () => {
     current.abort();
     stopSettings(); stop();

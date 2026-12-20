@@ -63,9 +63,9 @@ export function toDyn(it: any): Dyn | null {
   const major = d.major ?? {};
   const opus = major.opus;
   const desc = opus?.summary?.text != null ? opus.summary : d.desc;
-  const text = (desc?.text ?? '').trim();
+  const text = cleanText(desc?.text);
   const pictureLabel = /查看图片(?:[(（]\d+[)）])?$/;
-  const nodes: DynText[] = (desc?.rich_text_nodes ?? []).map((n: any) => {
+  const nodes: DynText[] = (Array.isArray(desc?.rich_text_nodes) ? desc.rich_text_nodes : []).filter(Boolean).map((n: any) => {
     const emoji = https(n.emoji?.icon_url);
     const label = String(n.text ?? n.orig_text ?? n.emoji?.text ?? '');
     if (label.match(pictureLabel)?.[0] === label && (it.orig || n.jump_url || n.pics || n.pictures || n.album)) {
@@ -103,13 +103,15 @@ export function toDyn(it: any): Dyn | null {
   }
   if (major.archive) {
     const v = major.archive;
-    const ad = v.is_ad === true || Boolean(v.ad_info) || Boolean(v.business_info) || undefined;
+    // Empty business metadata is also present on ordinary uploads.
+    const ad = v.is_ad === true || v.is_ad === 1 || v.is_ad === '1'
+      || [v.ad_info, v.business_info].some(x => x && typeof x === 'object' && Object.keys(x).length > 0) || undefined;
     out.video = { bvid: v.bvid, title: v.title, cover: https(v.cover), progress: v.progress ?? v.history?.progress, dur: v.duration_text ?? '', play: String(v.stat?.play ?? ''), danmaku: v.stat?.danmaku == null ? undefined : String(v.stat.danmaku), desc: v.desc ?? '', ad };
     out.url = `https://www.bilibili.com/video/${v.bvid}`;
     if (!out.cmtType && !out.cmtOid && positiveId(v.aid)) { out.cmtType = 1; out.cmtOid = decimalId(v.aid); }
   }
-  if (opus?.pics) out.pics = opus.pics.map((p: any) => https(p.url));
-  else if (major.draw?.items) out.pics = major.draw.items.map((p: any) => https(p.src));
+  if (Array.isArray(opus?.pics)) out.pics = opus.pics.map((p: any) => https(p?.url)).filter(Boolean);
+  else if (Array.isArray(major.draw?.items)) out.pics = major.draw.items.map((p: any) => https(p?.src)).filter(Boolean);
   if (major.article) {
     const r = major.article;
     out.article = { title: r.title, cover: https(r.covers?.[0]), desc: r.desc ?? '', url: https(r.jump_url) };
@@ -193,7 +195,7 @@ export function toDyn(it: any): Dyn | null {
     }
   }
   if (it.orig) out.orig = toDyn(it.orig);
-  const vote = major.vote ?? (desc?.rich_text_nodes ?? []).find((n: any) => n.type === 'RICH_TEXT_NODE_TYPE_VOTE');
+  const vote = major.vote ?? (Array.isArray(desc?.rich_text_nodes) ? desc.rich_text_nodes : []).find((n: any) => n?.type === 'RICH_TEXT_NODE_TYPE_VOTE');
   if (vote && !out.blocked) {
     const link = httpUrl(vote.jump_url, 'https://www.bilibili.com');
     const id = positiveId(vote.vote_id) ?? positiveId(vote.rid) ?? (link && positiveId(new URL(link).searchParams.get('vote_id')));
@@ -300,9 +302,25 @@ export async function deleteSpaceDynamic(d: Dyn): Promise<void> {
   await postJSON('/x/dynamic/feed/operate/remove', { ...d.deleteParams, dyn_id_str: d.id }, { platform: 'web' });
 }
 
+function parseDynamicPage(items: unknown): Dyn[] {
+  if (!Array.isArray(items)) throw new Error('动态列表格式异常');
+  const list: Dyn[] = [];
+  for (const item of items) {
+    try {
+      const card = toDyn(item);
+      if (card) { list.push(card); continue; }
+    } catch { /* A partial card must not hide the remaining page. */ }
+    const id = decimalId(item?.id_str);
+    if (id) list.push(toDyn({ id_str: id, type: 'DYNAMIC_TYPE_NONE', modules: {
+      module_dynamic: { major: { type: 'MAJOR_TYPE_UNKNOWN' } },
+    } })!);
+  }
+  return list;
+}
+
 export async function spaceDynamics(mid: BiliId, offset: string): Promise<{ list: Dyn[]; offset: string; more: boolean }> {
   const d = await getJSON<any>('/x/polymer/web-dynamic/v1/feed/space', { host_mid: mid, offset, timezone_offset: -480, features: DYN_FEATURES });
-  return { list: (d.items ?? []).map(toDyn).filter(Boolean) as Dyn[], offset: d.offset ?? '', more: !!d.has_more };
+  return { list: parseDynamicPage(d.items ?? []), offset: d.offset ?? '', more: !!d.has_more };
 }
 
 export type FeedType = 'all' | 'video' | 'pgc' | 'article';
@@ -311,7 +329,7 @@ export async function followFeed(type: FeedType, offset: string, hostMid: BiliId
   const p: Record<string, string | number> = { type, offset, timezone_offset: -480, features: DYN_FEATURES };
   if (hostMid) p.host_mid = hostMid;
   const d = await getJSON<any>('/x/polymer/web-dynamic/v1/feed/all', p, signal);
-  return { list: (d.items ?? []).map(toDyn).filter(Boolean) as Dyn[], offset: d.offset ?? '', more: !!d.has_more, baseline: d.update_baseline ?? '' };
+  return { list: parseDynamicPage(d.items ?? []), offset: d.offset ?? '', more: !!d.has_more, baseline: d.update_baseline ?? '' };
 }
 
 export async function followFeedUpdates(type: FeedType, baseline: string, signal?: AbortSignal): Promise<number> {

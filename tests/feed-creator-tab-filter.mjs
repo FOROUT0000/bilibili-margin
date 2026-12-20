@@ -62,7 +62,8 @@ try {
           },
         };
       }
-      return { code: 0, data: { items: [post('0', 'WORD', '全部流首页动态')], has_more: false, offset: '' } };
+      if (!offset) return { code: 0, data: { items: [post('101', 'WORD', '全部流首页动态')], has_more: true, offset: 'next' } };
+      return { code: 0, data: { items: [post('101', 'WORD', '全部流首页动态'), { id_str: '102' }, post('103', 'WORD', '第二页正常动态')], has_more: false, offset: '' } };
     }
   });
 
@@ -78,6 +79,9 @@ try {
   const root = page.locator('#margin-root');
   const list = root.locator('.fd-list');
   await list.getByText('全部流首页动态', { exact: true }).waitFor();
+  await list.getByText('第二页正常动态', { exact: true }).waitFor({timeout:5000});
+  assert.equal(await list.getByText('全部流首页动态', { exact: true }).count(), 1);
+  results.push('all tab retains later rows after malformed items and deduplicates offsets');
 
   // 选中测试 UP
   await root.locator('.fd-ups .fd-up[data-mid="5001"]').click();

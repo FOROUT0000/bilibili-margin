@@ -174,6 +174,8 @@ export interface Settings {
   wide: boolean;
   /** 播放器独立圆角，关闭时不影响页面卡片 */
   playerCorners: boolean;
+  videoGlow: boolean;
+  hideEndRecs: boolean;
   /** RTX 视频增强直通兼容：关闭播放器圆角裁剪与叠加层滤镜，确保视频直通 Windows DirectComposition 硬件叠加层 */
   rtxCompat: boolean;
   /** 播放页 SDR 转 HDR 增强（默认关闭，可用播放器 HDR 按钮或 Alt+H 一键开关） */
@@ -204,6 +206,7 @@ export interface Settings {
   radius: 0 | 50 | 100 | 150;
   /** 评论正文字号（v0.50，B 站评论：评论字太小）：14 默认 / 15 / 16 / 17 */
   commentSize: 14 | 15 | 16 | 17;
+  commentOpacity: number; // -1 follows the active surface, 0–100 sets the background only
   /** 顶栏图标悬停展开文字（v0.50，B 站评论：想要悬停不展开）；关掉后只在点选时展开 */
   headHover: boolean;
   filters: Filters;
@@ -282,6 +285,8 @@ export const DEFAULTS: Settings = {
   hideHotSearch: false,
   wide: false,
   playerCorners: true,
+  videoGlow: false,
+  hideEndRecs: false,
   rtxCompat: false,
   hdrEnhance: false,
   hdrStrength: 'standard',
@@ -297,6 +302,7 @@ export const DEFAULTS: Settings = {
   rerank: false,
   radius: 100,
   commentSize: 14,
+  commentOpacity: -1,
   headHover: true,
   filters: { keywords: [], ups: [], minViews: 0, minDuration: 0 },
   bg: { mode: 'random', shader: 'aurora', intensity: 0.6, wallpaperId: '', blur: 0, fit: 'cover', rate: 1, rotate: 'off' },
@@ -308,6 +314,10 @@ export function cleanFont(v: unknown): string {
 }
 
 /** 命令面板动画速度（%）限定在 50–200，超出范围或不是数字时回默认 100 */
+function normalizeCommentOpacity(v: unknown): number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100 ? v : -1;
+}
+
 export function clampPaletteSpeed(v: unknown): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.min(200, Math.max(50, Math.round(v))) : 100;
 }
@@ -384,6 +394,8 @@ function merge(raw: (Partial<Settings> & { autoUpdate?: unknown; palette?: unkno
     watchHdTab: r.watchHdTab === 'recommend' ? 'recommend' : 'comments',
     headerStatic: r.headerStatic === true,
     playerCorners: r.playerCorners !== false,
+    videoGlow: r.videoGlow === true,
+    hideEndRecs: r.hideEndRecs === true,
     rtxCompat: r.rtxCompat === true,
     hdrEnhance: r.hdrEnhance === true,
     hdrStrength: r.hdrStrength === 'soft' || r.hdrStrength === 'vivid' ? r.hdrStrength : 'standard',
@@ -401,6 +413,7 @@ function merge(raw: (Partial<Settings> & { autoUpdate?: unknown; palette?: unkno
     appFeed: r.appFeed === true,
     rerank: r.rerank === true,
     radius: r.radius === 0 || r.radius === 50 || r.radius === 150 ? r.radius : 100,
+    commentOpacity: normalizeCommentOpacity(r.commentOpacity),
     commentSize: r.commentSize === 15 || r.commentSize === 16 || r.commentSize === 17 ? r.commentSize : 14,
     headHover: r.headHover !== false,
   };
@@ -506,6 +519,7 @@ export function sanitizeSettings(raw: unknown): Settings | null {
   bool('enabled'); bool('hoverPreview'); bool('watch'); bool('intro'); bool('footprint'); bool('weather'); bool('favDirect'); bool('autoWeb'); bool('webScroll'); bool('watchHeaderHide'); bool('speedKeys'); bool('replyTree'); bool('idDrag'); bool('monoNum');
   bool('reduceMotion'); bool('wide'); bool('hideAds'); bool('msgRemind'); bool('appFeed'); bool('rerank'); bool('headHover'); bool('tabRefresh');
   if (r.radius === 0 || r.radius === 50 || r.radius === 100 || r.radius === 150) out.radius = r.radius;
+  if (r.commentOpacity !== undefined) out.commentOpacity = normalizeCommentOpacity(r.commentOpacity);
   if (r.commentSize === 14 || r.commentSize === 15 || r.commentSize === 16 || r.commentSize === 17) out.commentSize = r.commentSize;
   if (typeof r.bodyFont === 'string') out.bodyFont = cleanFont(r.bodyFont);
   if (Array.isArray(r.headHide)) out.headHide = strList(r.headHide);
@@ -524,6 +538,8 @@ export function sanitizeSettings(raw: unknown): Settings | null {
   out.classicSources = normalizeClassicSources(r.classicSources);
   if (r.homeWidth === 'current' || r.homeWidth === 'compact' || r.homeWidth === 'fluid') out.homeWidth = r.homeWidth;
   if (typeof r.playerCorners === 'boolean') out.playerCorners = r.playerCorners;
+  if (typeof r.videoGlow === 'boolean') out.videoGlow = r.videoGlow;
+  if (typeof r.hideEndRecs === 'boolean') out.hideEndRecs = r.hideEndRecs;
   if (typeof r.rtxCompat === 'boolean') out.rtxCompat = r.rtxCompat;
   if (typeof r.hdrEnhance === 'boolean') out.hdrEnhance = r.hdrEnhance;
   if (r.hdrStrength === 'soft' || r.hdrStrength === 'standard' || r.hdrStrength === 'vivid') out.hdrStrength = r.hdrStrength;

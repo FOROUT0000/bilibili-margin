@@ -473,7 +473,8 @@ html.margin-reduce .sp-menu { animation: none; }
 
 /* ── 动态首页：左名片 · 中单栏 · 右热搜 ── */
 .tk-feed { padding-top: 24px; }
-.fd { display: grid; grid-template-columns: 248px minmax(0, 680px) 264px; justify-content: center; gap: 44px; align-items: start; }
+@media (min-width: 1241px) { .main.tk-feed { padding-inline: max(32px, (100% - 1496px) / 2); } }
+.fd { display: grid; grid-template-columns: 248px minmax(0, clamp(680px, 25vw + 360px, 920px)) 264px; justify-content: center; gap: 32px; align-items: start; }
 .fd-side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .app.header-static .fd-side { top: 24px; max-height: calc(100vh - 40px); }
 .fd-card { padding: 20px; border-radius: 20px; background: color-mix(in srgb, var(--surface) 84%, transparent); box-shadow: var(--ring), var(--sh-xs); }

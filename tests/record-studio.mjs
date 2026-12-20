@@ -14,7 +14,7 @@ wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.
 for (let i = 0; i < samples; i++) wav.writeInt16LE(Math.round(Math.sin(i * 2 * Math.PI * 330 / sr) * 4000), 44 + i * 2);
 const chunk = readdirSync(join(ext, 'pages')).find(name => name.endsWith('.js') && readFileSync(join(ext, 'pages', name), 'utf8').includes('margin-music'));
 const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'margin-listen-install-')), {
-  channel: 'chromium', headless: true, viewport: { width: 1440, height: 900 },
+  channel: 'chromium', headless: true, chromiumSandbox: true, viewport: { width: 1440, height: 900 },
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
 });
 const results = [], errors = [], requests = [];
@@ -55,7 +55,10 @@ try {
   await loc('#room[data-model][data-design][data-count="5"]').waitFor({timeout:80000})
   await wait(1300)
   console.log('active',await loc('.fv-app').getAttribute('data-atelier'),await loc('#app').count(),await loc('.fv-status').textContent())
-  check('Real PBR assets',await loc('#room').getAttribute('data-assets')==='17/80/4')
+  check('Real PBR assets',await loc('#room').getAttribute('data-assets')==='18/180/9')
+  check('Precomputed lighting',requests.some(r=>r.endsWith('/press-light.bin'))&&requests.every(r=>!r.endsWith('gallery.hdr')))
+  const jackets=JSON.parse(await loc('#room').getAttribute('data-design'))
+  check('Five different pressings',jackets.length===5&&new Set(jackets.map(x=>x[0])).size===5&&jackets.every(([j,...slots])=>j>=0&&j<18&&slots.length===3&&slots.every(s=>s>=0&&s<6)))
   check('No case selector',await loc('#wardrobe,#editions,#editionLabel,#hardware,#swatches').count()===0)
   check('No demo picture requests',!requests.some(r=>/\/(?:art|disc)[0-9]+\.jpg/.test(r)))
   check('One combined record tab',await loc('.lv-tabs button').count()===3&&await loc('.lv-tabs [aria-selected=true]').innerText()==='唱片')

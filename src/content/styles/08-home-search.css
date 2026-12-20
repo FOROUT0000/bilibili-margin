@@ -135,7 +135,7 @@
   .app .top .acts { flex: 1 1 auto; min-width: 0; gap: 5px; justify-content: flex-end; }
   .app .top .et { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 3px 10px 3px 3px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); }
   .app .top :is(.hd-settings, .um-wrap, .ts) { flex: none; }
-  .app .top .ts { --toggle-size: 13px; }
+  .app .top .ts { --toggle-size: calc(36px / 2.75); }
   .app .top .hd-settings { width: 36px; height: 36px; }
   .app .top .upload { flex: none; white-space: nowrap; width: 34px; height: 34px; padding: 0; justify-content: center; gap: 0; }
   .app .top .upload > span { display: none; }

@@ -9,6 +9,16 @@ html.margin-skin {
   --sh-md: 0 4px 8px rgb(var(--shadow-rgb) / 0.08), 0 14px 14px rgb(var(--shadow-rgb) / 0.07), 0 32px 19px rgb(var(--shadow-rgb) / 0.04), 0 57px 22px rgb(var(--shadow-rgb) / 0.01);
   --sh-lg: 0 7px 14px rgb(var(--shadow-rgb) / 0.12), 0 27px 25px rgb(var(--shadow-rgb) / 0.1), 0 60px 34px rgb(var(--shadow-rgb) / 0.06), 0 106px 41px rgb(var(--shadow-rgb) / 0.02);
 }
+html.margin-watch.margin-hide-end-recs .bpx-player-ending-related-item:not(:has(.bpx-player-ending-related-item-cancel)),
+html.margin-watch.margin-hide-end-recs .bpx-player-ending-related-item :is(.bpx-player-ending-related-item-cover,.bpx-player-ending-related-item-title,.bpx-player-ending-related-item-watchlater):not(:has(.bpx-player-ending-related-item-cancel)) { display:none !important; }
+html.margin-watch:not(.margin-listening-bg) .bpx-player-container[data-margin-glow]:is([data-screen="normal"],[data-screen="wide"],:not([data-screen])) {
+  box-shadow: var(--margin-glow) !important;
+  transition: box-shadow .36s linear;
+}
+html.margin-watch-hd-active #margin-hd-comments-slot :is(#commentapp,#comment,bili-comments,.reply-info,.sub-reply-info) {
+  box-sizing:border-box; min-width:0 !important; max-width:100% !important;
+}
+html.margin-watch-hd-active #margin-hd-comments-slot :is(.reply-info,.sub-reply-info) { height:auto !important; row-gap:4px; }
 /* Legacy comment markup keeps the site's own reply target and sign-in flow. */
 html.margin-watch-hd-active #margin-hd-comments-slot :is(.reply-info,.sub-reply-info) { flex-wrap:wrap; }
 html.margin-watch-hd-active #margin-hd-comments-slot .reply-btn:not([hidden]) { display:inline-flex!important; visibility:visible!important; opacity:1!important; min-height:24px; align-items:center; }
@@ -92,6 +102,9 @@ html.margin-watch .video-info-container { height: auto !important; padding-top: 
 html.margin-watch.margin-wide .video-info-container { width: var(--m-wide-width, 100%) !important; max-width: none !important; box-sizing: border-box; }
 html.margin-watch .video-info-title { height: auto !important; margin-bottom: 10px; }
 html.margin-course #root [class*="_contentWrap_"] > [class*="_courseTitle_"],
+html.margin-watch :is(h1.video-title, .video-info-title .video-title, a.video-title, h1.video-title *, .video-info-title .video-title *) {
+  user-select: text !important; -webkit-user-drag: none; cursor: text;
+}
 html.margin-watch h1.video-title, html.margin-watch .video-info-title .video-title {
   font: 600 24px/1.38 var(--m-sans) !important; letter-spacing: .01em; color: var(--m-ink) !important;
   white-space: normal !important; overflow: visible !important; height: auto !important; max-height: none !important; -webkit-line-clamp: unset !important;
@@ -174,7 +187,10 @@ html.margin-watch .tag-link {
   border-radius: 999px !important; background: var(--m-chip) !important; color: var(--m-muted) !important; height: 30px !important; line-height: 30px !important; padding: 0 16px !important;
 }
 html.margin-watch .tag-link:hover { color: var(--m-accent) !important; }
-html.margin-watch #commentapp { margin-top: 20px; padding: 24px 24px 24px; }
+html.margin-watch #commentapp { margin-top: 20px; padding: 24px; }
+html.margin-watch[data-margin-comment-opacity] :is(#commentapp, #margin-hd-comments-slot > #comment, .playlist-container--left > #comment) {
+  background: color-mix(in srgb, var(--m-surface) var(--margin-comment-opacity), transparent) !important;
+}
 /* 评论排版（v0.39.2）：B 站评论组件在多层 Shadow DOM 里，正文默认 12px/18px 太挤；
  * 它读这些自定义属性（可穿透 Shadow DOM 继承），在宿主上统一成 14px/24px（约 1.7 倍行高，clreq 推荐区间）、思源黑体，昵称 13px */
 html.margin-skin #commentapp, html.margin-skin bili-comments {
@@ -641,7 +657,7 @@ html.margin-skin .reply-item .reply-content, html.margin-skin .sub-reply-item .r
 html.margin-watch.margin-watch-hd-active { --m-hd-top: 76px; }
 html.margin-watch.margin-watch-hd-active.margin-watch-header-hidden { --m-hd-top: 12px; }
 html.margin-watch.margin-watch-hd-active,
-html.margin-watch.margin-watch-hd-active body { height: 100dvh !important; overflow: hidden !important; }
+html.margin-watch.margin-watch-hd-active body { height: 100dvh !important; margin: 0 !important; overflow: hidden !important; overscroll-behavior: none; }
 html.margin-watch:is(.margin-watch-hd-active, [data-margin-hd-preview]) :is(.video-container-v1, .playlist-container) {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) var(--m-hd-width, 400px) !important;
@@ -700,7 +716,11 @@ html.margin-watch:is(.margin-watch-hd-active, [data-margin-hd-preview]) :is(.vid
   flex: 1 1 auto; min-height: 0; height: 100%; width: 100% !important; box-sizing: border-box;
   overflow-y: auto !important; overflow-x: hidden !important;
   overscroll-behavior: contain; padding: 0 4px 32px 0 !important;
-  scrollbar-width: thin;
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 60px;
+  /* The native right rail can suppress hit testing on the scrollbar itself. */
+  pointer-events: auto !important;
 }
 html.margin-watch[data-margin-hd-preview] :is(.left-container, .playlist-container--left) :is(#commentapp, #comment),
 html.margin-watch[data-margin-hd-preview="comments"] :is(.right-container-inner, .right-container:not(:has(.right-container-inner)), .playlist-container--right:not(:has(.right-container-inner))) > :not(.up-panel-container) { display: none !important; }
@@ -723,7 +743,16 @@ html.margin-watch.margin-watch-hd-active .m-hd-tab[aria-selected="true"] {
   background: var(--m-ink); color: var(--m-canvas); font-weight: 600;
 }
 html.margin-watch.margin-watch-hd-active .m-hd-tab:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
-html.margin-watch.margin-watch-hd-active #margin-hd-comments-slot :is(#commentapp, #comment) { margin-top: 0 !important; padding: 16px !important; }
+html.margin-watch.margin-watch-hd-active #margin-hd-comments-slot {
+  min-width: 0; flex: none; width: 100%; overflow-wrap: anywhere;
+}
+html.margin-watch.margin-watch-hd-active #margin-hd-comments-slot :is(#commentapp, #comment) {
+  margin-top: 0 !important; padding: 16px !important; width: 100% !important;
+  height: auto !important; max-height: none !important; overflow: visible !important;
+}
+html.margin-watch.margin-watch-hd-active #margin-hd-comments-slot :is(.reply-box, .reply-content-container, .reply-box-warp, .reply-box-textarea) {
+  min-width: 0 !important; max-width: 100% !important; box-sizing: border-box; overflow-wrap: anywhere;
+}
 html.margin-watch.margin-watch-hd-active[data-margin-hd-tab="comments"] .right-container-inner > :not(.up-panel-container):not(#margin-hd-tabs):not(#margin-hd-comments-slot),
 html.margin-watch.margin-watch-hd-active[data-margin-hd-tab="comments"] :is(.right-container, .playlist-container--right):not(:has(.right-container-inner)) > :not(.up-panel-container):not(#margin-hd-tabs):not(#margin-hd-comments-slot) {
   display: none !important;

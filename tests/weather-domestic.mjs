@@ -52,7 +52,7 @@ try{
  }
  if(!live){
   const oldAt=await page.evaluate(()=>{const c=JSON.parse(localStorage.getItem('margin:weather-cache'));c.at=Date.now()-31*60e3;localStorage.setItem('margin:weather-cache',JSON.stringify(c));return c.at;});
-  failing=true;await page.reload();await page.locator('.wx-live').getByText(/本地缓存/).waitFor();await page.waitForTimeout(500);
+  failing=true;await page.reload();await page.locator('.wx-live').locator('[title*="本地缓存"]').waitFor();await page.waitForTimeout(500);
   assert.equal(await page.locator('.wx-temp').textContent(),temp);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('margin:weather-cache')).at),oldAt);
   checks.push('failed domestic and original sources retain domestic cache and its original timestamp');
   const count=requests.length;

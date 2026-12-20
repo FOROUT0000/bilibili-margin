@@ -75,7 +75,7 @@ try {
       const thumb = el.querySelector('.ts-sm').getBoundingClientRect();
       return { ratio: track.width / track.height, lens: thumb.width / track.width, top: thumb.top - track.top, end: track.right - thumb.right };
     });
-    assert(Math.abs(geometry.ratio - 88/40) < .04 && Math.abs(geometry.lens - 38/88) < .01, JSON.stringify(geometry));
+    assert(Math.abs(geometry.ratio - 2) < .04 && Math.abs(geometry.lens - 38/88) < .01, JSON.stringify(geometry));
     assert(Math.abs(geometry.top - geometry.end) < .2, JSON.stringify(geometry));
 
     await button.click();

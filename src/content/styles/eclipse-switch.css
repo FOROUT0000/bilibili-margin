@@ -42,7 +42,7 @@
 /* Keep the backdrop on one stationary surface. The moving thumb only uses highlights. */
 .ts > .ts-c {
   position: absolute;
-  inset: .125em 0;
+  inset: 0;
   border-radius: var(--eclipse-radius);
   corner-shape: round;
   background: var(--nav-glass, var(--k-nav-bg, var(--eclipse-track)));
@@ -52,9 +52,9 @@
 .ts-sm {
   position: absolute;
   left: .1875em;
-  top: .3125em;
+  top: .1875em;
   width: 2.375em;
-  height: 2.125em;
+  aspect-ratio: 1;
   border-radius: var(--eclipse-radius);
   corner-shape: round;
   box-shadow: 0 .12em .22em -.035em var(--eclipse-shadow), 0 .04em .075em #030d2038;
@@ -105,7 +105,7 @@
   position: absolute;
   display: block;
   width: auto;
-  height: 65%;
+  height: 58%;
   overflow: visible;
   top: 50%;
   transform: translate(-50%, -50%);

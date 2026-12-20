@@ -28,13 +28,19 @@
 /* 信息行的播放 / 弹幕改成「图标 + 数字」（详情页推荐卡同款）：图标不缩，比分数字淡一档 */
 .card .meta > .stat { display: inline-flex; align-items: center; gap: 4px; }
 .card .meta > .author > svg, .card .meta > .stat > svg { flex: none; width: 14px; height: 14px; color: var(--faint); }
+.home-grid .card .title { font-family: var(--sans); }
+.home-grid .card .cover .dur {
+  right: 7px; bottom: 7px; padding: 2px 6px; border-radius: 5px;
+  font: 500 11px/1.4 var(--sans); font-variant-numeric: tabular-nums;
+  background: rgb(12 14 16 / .62); box-shadow: none;
+}
 .home-grid .card .meta { gap: 6px; overflow: visible; }
 .home-grid .card .meta > .author { margin-bottom: 2px; font-size: 13px; color: var(--muted); }
 .home-grid .card .meta > .stat { white-space: nowrap; }
-.home-grid .card .meta > .pubtime { margin: 0 0 0 auto; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-grid .card .meta > .pubtime { font-family: var(--sans); margin: 0 0 0 auto; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-grid .card .body { container-type: inline-size; }
 .home-grid .card .reason { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
-@container (max-width: 255px) {
+@container (max-width: 216px) {
   .home-grid .card .meta > .pubtime { flex-basis: 100%; text-align: end; }
 }
 .card-more { position: absolute; top: 8px; left: 8px; z-index: 3; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; color: #fff; background: rgb(0 0 0 / .62); opacity: 0; pointer-events: none; }
