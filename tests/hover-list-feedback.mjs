@@ -80,6 +80,22 @@ try {
     await page.keyboard.press('Escape');
   }
   assert.deepEqual(historyCursors, [0, 30, 30], 'retry must use the failed cursor');
+  for (const [label, tab] of [['追番', 'bangumi'], ['追剧', 'cinema']]) {
+    await page.locator('#margin-root .et-btn[aria-label="收藏"]').hover();
+    const nav = page.getByRole('navigation', { name: '收藏快捷入口' });
+    const link = nav.getByRole('link', { name: label, exact: true });
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), 'https://www.bilibili.com/#' + tab);
+    assert(await nav.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await link.click();
+    const selected = page.locator('#margin-root .fav-tabs-row').getByRole('radio', { name: label, exact: true });
+    await selected.waitFor();
+    assert.equal(await selected.getAttribute('aria-checked'), 'true');
+    assert.equal(page.url(), 'https://www.bilibili.com/');
+    await page.keyboard.press('Escape');
+    await selected.waitFor({ state: 'hidden' });
+    results.push(label + ' opens directly from the favorites popover');
+  }
   assert.deepEqual(errors, []);
 } finally { writeFileSync(join(out, 'results.json'), JSON.stringify({ results, counts, errors }, null, 2)); await ctx.close(); }
 console.log(JSON.stringify(results));

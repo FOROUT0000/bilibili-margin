@@ -53,7 +53,10 @@ try{
   assert.deepEqual(results.blur,[false,'0.0000','dark'])
   for(const t of ['light','dark']){
    const track=results[t]['.ts-c'],thumb=results[t]['.ts-sm'],gear=results[t]['.hd-settings']
-   assert.deepEqual(track.slice(2,4),[88,40]);assert.deepEqual(thumb.slice(2,4),[38,34])
+   assert.deepEqual(track.slice(2,4),[88,44]);assert.deepEqual(thumb.slice(2,4),[38,38])
+   for(const neighbor of [gear,results[t]['.et']]){
+     assert.equal(track[1],neighbor[1]);assert.equal(track[3],neighbor[3])
+   }
    assert(Math.abs(track[1]+track[3]/2-gear[1]-gear[3]/2)<.1)
    assert(Math.abs(thumb[1]-track[1]-3)<.1)
    assert(Math.abs(thumb[1]-track[1]-(t==='light'?thumb[0]-track[0]:track[0]+track[2]-thumb[0]-thumb[2]))<.15)
@@ -69,7 +72,7 @@ try{
      await wait(130)
      const g=await metric()
      assert(g['.ts-c'][5].includes('blur(')&&!g['.ts-c'][5].includes('url('))
-     assert.deepEqual(g['.ts-sm'].slice(2,4),[38,34])
+     assert.deepEqual(g['.ts-sm'].slice(2,4),[38,38])
     }
     await snap(preset)
   }

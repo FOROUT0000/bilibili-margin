@@ -484,7 +484,14 @@ function actions(d: Dyn): HTMLElement {
     send.addEventListener('click', post);
     ta.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); post(); } });
     const more = h('button', { type: 'button', class: 'dy-comment-more', hidden: '' }, '加载更多评论') as HTMLButtonElement;
-    const collapse = h('button', { type: 'button', class: 'dy-comment-collapse', onclick: () => { closeCmt(); cmt.focus({ preventScroll: true }); } }, icon(ICONS.top), '收起评论');
+    const collapse = h('button', { type: 'button', class: 'dy-comment-collapse', onclick: () => {
+      closeCmt();
+      cmt.focus({ preventScroll: true });
+      const rect = cmt.getBoundingClientRect();
+      if (rect.top < 88 || rect.bottom > window.innerHeight) {
+        cmt.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    } }, icon(ICONS.top), '收起评论');
     cmtBox = h('div', { class: 'dy-box dy-cbox', id: `dy-comments-${d.id}`, role: 'region', 'aria-label': `${d.author} 的动态评论` },
       replyContext, h('div', { class: 'dy-box-row' }, ta, send), tools.el, list, status, h('div', { class: 'dy-comment-footer' }, more, collapse));
     cmt.setAttribute('aria-controls', cmtBox.id);

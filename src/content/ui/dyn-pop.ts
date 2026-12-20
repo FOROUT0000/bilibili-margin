@@ -106,22 +106,29 @@ function row(r: PopRow, hover: (d: Dyn, trigger: HTMLElement, entering: boolean)
   return entry;
 }
 
-/**
- * 顶栏入口的悬停列表：指针一放上去就弹出，
- * 移进面板可继续浏览，离开后稍等再收起；Esc 或点按钮本身也会收起。
- */
-/** 「全部 →」链接：收藏夹在本页打开面板（没有面板就在当前页跳回首页 #fav），其余新标签页 */
-function allLink(spec: PopSpec): HTMLElement {
-  const local = spec.all.href.endsWith('/#fav');
-  const a = h('a', local ? { href: spec.all.href } : { href: spec.all.href, target: '_blank', rel: 'noopener' }, `${spec.all.label} →`);
-  if (local) a.addEventListener('click', (e) => {
-    const ev = new Event('margin:open-fav', { cancelable: true });
+/** Reuse the local drawer when mounted. Modified clicks keep the native hash-link behavior. */
+function favoriteLink(label: string, tab?: 'bangumi' | 'cinema'): HTMLElement {
+  const a = h('a', { href: `https://www.bilibili.com/#${tab ?? 'fav'}` }, label);
+  a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    const ev = new CustomEvent('margin:open-fav', { cancelable: true, detail: tab ? { tab } : undefined });
     dispatchEvent(ev);
     if (ev.defaultPrevented) { e.preventDefault(); a.closest('.dp')?.dispatchEvent(new Event('dp-close')); }
   });
   return a;
 }
 
+function allLink(spec: PopSpec): HTMLElement {
+  const { href, label } = spec.all;
+  if (href.endsWith('/#fav')) return h('nav', { class: 'dp-fav-links', 'aria-label': '收藏快捷入口' },
+    favoriteLink('追番', 'bangumi'), favoriteLink('追剧', 'cinema'), favoriteLink(`${label} →`));
+  return h('a', { href, target: '_blank', rel: 'noopener' }, `${label} →`);
+}
+
+/**
+ * 顶栏入口的悬停列表：指针一放上去就弹出，
+ * 移进面板可继续浏览，离开后稍等再收起；Esc 或点按钮本身也会收起。
+ */
 export function attachHoverList(btn: HTMLElement, spec: PopSpec, filter?: FilterRuntime): PopHandle {
   const pop = h('div', { class: 'dp' + (spec.compact ? ' compact' : '') + (spec.grid ? ' grid' : ''), role: 'dialog', 'aria-label': spec.title, hidden: '' });
   const list = h('div', { class: 'dp-list' });

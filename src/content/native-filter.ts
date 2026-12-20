@@ -15,7 +15,7 @@ import type { SkinKind } from './routes';
  * 原生卡片能可靠拿到标题和 UP 主；播放量、时长解析不到时按未知放行。
  * 直播间没有原生推荐卡片，不在这里处理。
  */
-type NativeKind = Exclude<SkinKind, 'live'>;
+type NativeKind = Exclude<SkinKind, 'live' | 'festival'>;
 
 interface NativeRule {
   root: string;

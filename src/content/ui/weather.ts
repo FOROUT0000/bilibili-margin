@@ -16,7 +16,7 @@ import { onSettingsChange, saveSettings } from '../../shared/settings';
 /**
  * 首页天气卡：21st「Weather Widget」（vijayksingh）的横版排法——
  * 左边下沉的点阵天空（太阳按当地钟点走弧线、夜里月相 + 星星、云雨雪雾风都会动），地面上放像素体温度和天气；
- * 右边城市 + Live 指示灯 + 当地时钟，未来 6 个时段（每 3 小时），再下面 3 天的低温→高温点条。
+ * 右边城市 + 更新时间 + 当地时钟，未来 6 个时段（每 3 小时），再下面 3 天的低温→高温点条。
  * 点城市名可以改城市。动画只在卡片可见、页面没在滚动、没开「减少动态效果」时跑。
  */
 
@@ -35,8 +35,8 @@ export function createWeather(onPrivacy?: () => void) {
     const d = new Date(Date.now() + (wx?.offset ?? 0) * 1000);
     return d.getUTCHours() + d.getUTCMinutes() / 60;
   };
-  const clock = () => {
-    const d = new Date(Date.now() + (wx?.offset ?? 0) * 1000);
+  const clock = (at = Date.now()) => {
+    const d = new Date(at + (wx?.offset ?? 0) * 1000);
     return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
   };
 
@@ -61,6 +61,18 @@ export function createWeather(onPrivacy?: () => void) {
     }
   };
   const clockEl = h('span', { class: 'wx-clock' });
+  const updatedEl = h('span', {});
+  const updateFreshness = () => {
+    if (!wx) return;
+    const published = wx.source === 'nmc' && wx.sourceAt;
+    const at = published || wx.at;
+    const local = new Date(at + wx.offset * 1000);
+    const today = new Date(Date.now() + wx.offset * 1000);
+    const sameDay = local.toISOString().slice(0, 10) === today.toISOString().slice(0, 10);
+    const when = sameDay ? clock(at) : `${local.getUTCMonth() + 1}/${local.getUTCDate()}`;
+    const label = when + (wx.stale || refreshFailed ? ' 待更新' : published ? ' 发布' : ' 更新');
+    if (updatedEl.textContent !== label) updatedEl.textContent = label;
+  };
   // 时钟单独一个 15 秒的周期任务（v0.47，评论区：右上角时间停在打开页面那一刻）：
   // 以前跟着天空动画走，滚动中、打开面板、系统开了「减少动画」时动画暂停，时钟也跟着不动了。
   // 「减少动画」时天空不逐帧动，但太阳 / 月亮位置仍按当地时间每 15 秒重画一次。
@@ -68,6 +80,7 @@ export function createWeather(onPrivacy?: () => void) {
   let fetchedAt = 0;
   const minute = () => {
     clockEl.textContent = clock();
+    updateFreshness();
     if (reducedMotion()) paint();
     if (Date.now() - fetchedAt > 30 * 60_000) { fetchedAt = Date.now(); load(true); } // 天气数据半小时刷新一次
   };
@@ -120,6 +133,7 @@ export function createWeather(onPrivacy?: () => void) {
     const place = h('button', { class: 'wx-city', type: 'button', title: [w.loc.region, w.loc.manual ? '手动选择' : 'IP 粗定位', '点击更换城市'].filter(Boolean).join(' · ') }, w.loc.name);
     place.onclick = () => editCity(place);
     clockEl.textContent = clock();
+    updateFreshness();
     const hours = h('ol', { class: 'wx-hours', 'aria-label': w.stale ? '缓存中的时段预报' : '未来几个时段' },
       ...w.hours.map((x) => {
         const label = w.stale && x.label === '现在' ? '采集时' : x.label;
@@ -157,12 +171,13 @@ export function createWeather(onPrivacy?: () => void) {
         li.append(h('span', { class: 'wx-hi' }, deg(d.high)));
         return li;
       }));
+    updatedEl.title = (w.cached ? '本地缓存 · ' : '') + '数据采集时间：' + new Date(w.at).toLocaleString();
     const side = h('div', { class: 'wx-side' },
       h('header', { class: 'wx-head' },
         h('div', { class: 'wx-place' }, place, h('small', {}, [w.feels === null ? '' : `体感 ${deg(w.feels)}`, w.rainPct === null ? '' : `降水 ${w.rainPct}%`, w.wind === null ? '' : `${Math.round(w.wind)} km/h`].filter(Boolean).join(' · '))),
-        h('div', { class: 'wx-live' }, h('i', { class: 'wx-led' }),
+        h('div', { class: 'wx-live' }, w.stale || refreshFailed ? null : h('i', { class: 'wx-led' }),
           w.source === 'nmc' ? h('a', { class: 'wx-source', href: 'https://www.nmc.cn/', target: '_blank', rel: 'noopener', title: `中央气象台实况发布于 ${new Date(w.sourceAt!).toLocaleString()}` }, '中央气象台') : null,
-          h('span', { title: `数据采集时间：${new Date(w.at).toLocaleString()}` }, w.cached ? `${w.stale ? '待更新 · ' : ''}本地缓存 · ${new Date(w.at).toLocaleString([], { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : refreshFailed ? `待更新 · ${new Date(w.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : w.source === 'nmc' ? `${new Date(w.sourceAt!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} 发布` : 'Live'), clockEl)),
+          updatedEl, clockEl)),
       w.hours.length ? hours : null, week);
     el.replaceChildren(sky, side);
     paint();

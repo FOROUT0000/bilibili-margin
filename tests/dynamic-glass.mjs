@@ -49,6 +49,27 @@ try {
   await card.locator('.dy-stat').getByRole('button', { name: /^评论 / }).click();
   const panel = card.locator('.dy-cbox'); await panel.locator('.dy-r').waitFor();
   await page.waitForFunction(() => document.querySelector('#margin-root').shadowRoot.querySelector('.dy-cbox').classList.contains('dy-refract'));
+  await check('大屏动态加宽，长评论收起后回到当前动态', async () => {
+    const widths = [];
+    for (const width of [1440, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 850 });
+      widths.push(Math.round((await page.locator('.fd-main').boundingBox()).width));
+    }
+    console.log('Feed widths', widths);
+    assert(widths[0] < widths[1] && widths[1] < widths[2] && widths[2] <= 920);
+    const toggle = card.locator('.dy-stat').getByRole('button', { name: /^评论 / });
+    await panel.locator('.dy-rlist').evaluate(el => el.style.minHeight = '2500px');
+    const fold = panel.locator('.dy-comment-collapse');
+    await fold.evaluate(el => el.scrollIntoView({block:'center'}));
+    assert((await toggle.boundingBox()).y < 0);
+    await fold.click();
+    const y = (await toggle.boundingBox()).y;
+    assert(y > 80 && y < 820, String(y));
+    await panel.locator('.dy-rlist').evaluate(el => el.style.minHeight = '');
+    await toggle.click();
+    await page.setViewportSize({ width:1440, height:1100 });
+    await card.locator('.dy-cbox.dy-refract').waitFor();
+  });
   const styles = () => card.evaluate(el => ['.dy-r-name', '.dy-r p', '.dy-r-meta', '.dy-in', '.dy-send', '.dy-comment-collapse'].map(selector => { const css = getComputedStyle(el.querySelector(selector)); return { color: css.color, ...(selector === '.dy-send' ? {} : { background: css.backgroundColor }), font: css.font, radius: css.borderRadius }; }));
   const mode = async value => {
     await worker.evaluate(async value => { const s = (await chrome.storage.local.get('margin:settings'))['margin:settings']; await chrome.storage.local.set({ 'margin:settings': { ...s, glass: value } }); }, value);

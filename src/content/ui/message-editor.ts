@@ -105,11 +105,38 @@ export function createMessageEditor(placeholder: string, say: (text: string) => 
     el.dispatchEvent(new Event('input', { bubbles: true }));
   };
   const clear = () => { el.replaceChildren(); saved = null; history.splice(0, history.length, { text: '', start: 0, end: 0 }); historyIndex = 0; };
+  let edits = 0;
+  // Gecko can emit beforeinput in a shadow editor without applying the edit or firing input (#344).
+  const checkDeletion = (event: InputEvent, backward: boolean) => {
+    const before = history[historyIndex], revision = edits;
+    setTimeout(() => {
+      if (revision !== edits || event.defaultPrevented || composing || !el.isContentEditable ||
+          !el.matches(':focus') || history[historyIndex] !== before || value() !== before.text) return;
+      const range = offsets();
+      if (range.start !== before.start || range.end !== before.end) return;
+      const current = selection();
+      if (!current || !saved) return;
+      if (saved.collapsed) {
+        if (backward ? !range.start : range.end === before.text.length) return;
+        current.modify('extend', backward ? 'backward' : 'forward', 'character');
+        remember();
+      }
+      if (saved.collapsed || !el.contains(saved.commonAncestorContainer)) return;
+      saved.deleteContents();
+      current.removeAllRanges();
+      current.addRange(saved);
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: event.inputType }));
+    }, 0);
+  };
   el.addEventListener('beforeinput', event => {
     const e = event as InputEvent;
     if (e.isComposing || composing) return;
     if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') { e.preventDefault(); restore(historyIndex + (e.inputType === 'historyUndo' ? -1 : 1)); return; }
     beforeEdit();
+    if (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward') {
+      checkDeletion(e, e.inputType === 'deleteContentBackward');
+      return;
+    }
     if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') { e.preventDefault(); insert('\n'); return; }
     if (e.inputType === 'insertText' && e.data) {
       const range = offsets();
@@ -117,6 +144,7 @@ export function createMessageEditor(placeholder: string, say: (text: string) => 
     }
   });
   el.addEventListener('input', () => {
+    edits++;
     if (!composing && value().length > limit) {
       const text = value().slice(0, limit); el.replaceChildren(...fragment(text).childNodes); placeEnd(); say(`消息不能超过 ${limit} 字`);
     }

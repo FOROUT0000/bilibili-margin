@@ -2,6 +2,7 @@ import {h,setMarkup} from '../../dom'
 import {attachGlass} from '../liquid-glass'
 import {attachGlassInteraction} from '../glass-interact'
 import {coast} from './coast'
+import {draws} from './press-kit.js'
 import {icon} from './icons'
 import markup from './deck.html?raw'
 import css from './deck.css?raw'
@@ -9,6 +10,7 @@ import css from './deck.css?raw'
 const num=n=>String(n).padStart(2,'0')
 const clock=t=>Number.isFinite(t)?num(Math.floor(t/60))+':'+num(Math.floor(t%60)):'--:--'
 export function createStudio(app,filters,api){
+ const assign=draws()
  const panel=h('div',{id:'app',class:'model',hidden:''})
  const style=h('style',{},css)
  setMarkup(panel,markup)
@@ -45,16 +47,26 @@ export function createStudio(app,filters,api){
   panel.remove();style.remove();jump.remove();rail.remove()
  }
  background=coast($('land'))
- // Give transport controls a paint before allocating a WebGL context.
- const library=import('./cases.js')
- const firstPaint=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
- Promise.all([library,firstPaint]).then(([{shelf}])=>{
-  if(disposed)return
-  model=shelf($('room'),notify)
-  model.lighting(!!light);model.sound(playing);model.freeze(!view)
-  $('flip').onclick=model.flip;$('eject').onclick=model.eject;$('reverse').onclick=model.reverse
-  key='';buildRows()
- }).catch(()=>{if(!disposed)notify('unavailable')})
+ // Let the cover paint first. An immediate switch to lyrics or video needs no GPU scene.
+ let preparing=false
+ async function prepareModel(){
+  if(model||!loading||preparing)return
+  preparing=true
+  try{
+   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,120)))
+   if(!view)return
+   const cover=$('fallback').querySelector('button[aria-current="true"] img')
+   if(cover&&!cover.complete)await cover.decode().catch(()=>{})
+   if(!view)return
+   const {shelf}=await import('./press.js')
+   if(!view)return
+   model=shelf($('room'),notify,assign)
+   model.lighting(!!light);model.sound(playing);model.freeze(false)
+   $('flip').onclick=model.flip;$('eject').onclick=model.eject;$('reverse').onclick=model.reverse
+   key='';buildRows()
+  }catch{if(!disposed)notify('unavailable')}
+  finally{preparing=false}
+ }
  $('fallback').hidden=false
  panel.dataset.screen='record'
  $('caption').hidden=false;$('recordTools').hidden=!model
@@ -203,9 +215,12 @@ export function createStudio(app,filters,api){
     }
   }
   if(!model||loading){
-    $('fallback').replaceChildren(...next.map(row=>{
-      const b=h('button',{type:'button','aria-current':String(!row.offset)},row.number+'   '+row.title)
-      if(row.pic)b.style.backgroundImage='linear-gradient(transparent,#09111ada),url('+JSON.stringify(row.pic)+')'
+    const kits=assign(next)
+    $('fallback').replaceChildren(...next.map((row,i)=>{
+      const b=h('button',{type:'button','aria-current':String(!row.offset),title:row.title})
+      const cover=h('img',{alt:'',decoding:'async'})
+      cover.src=chrome.runtime.getURL('pages/press-'+kits[i].jacket+'-preview.webp')
+      b.append(cover,h('span',{},row.number+'   '+row.title))
       b.onclick=()=>choose(row)
       return b
     }))
@@ -291,6 +306,7 @@ export function createStudio(app,filters,api){
   view=next;panel.hidden=!next;model?.freeze(!next)
   if(!next){closeMenu();return}
   syncTracks();buildRows();sync()
+  prepareModel()
  }
  const seek=$('seek'),volume=$('volume'),wave=$('shape').getContext('2d'),meter=$('meter').getContext('2d')
  let lastIndex=-1,lastTheme=null

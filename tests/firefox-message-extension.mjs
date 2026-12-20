@@ -101,7 +101,34 @@ try {
   await key('\uE003');
   report.afterEmojiDelete = JSON.parse(await evaluate(`document.getElementById('editor-extension-report').textContent`));
   assert.equal(report.afterEmojiDelete.text,'前后');
-  console.log(JSON.stringify({browser:report.browser,checks:['Backspace','Delete','Chinese text','inline emoji']},null,2));
+  // Reproduce #344 deterministically: beforeinput arrives, but Gecko skips the native edit and input.
+  report.stalled = JSON.parse(await evaluate(`(async () => {
+    const input = document.querySelector('#editor-extension-test').shadowRoot.querySelector('.wh-input');
+    const get = () => JSON.parse(document.getElementById('editor-extension-report').textContent).text;
+    const checks = [];
+    const send = async (inputType, opts = {}) => {
+      input.dispatchEvent(new InputEvent('beforeinput', {bubbles:true, cancelable:true, inputType, ...opts}));
+      await new Promise(resolve => setTimeout(resolve, 30));
+      checks.push(get());
+    };
+    const select = (a,b=a) => {
+      const r=document.createRange(); r.setStart(input.firstChild,a); r.setEnd(input.firstChild,b);
+      getSelection().removeAllRanges(); getSelection().addRange(r);
+    };
+    input.textContent='甲👩‍🎨abc'; input.focus(); select(input.textContent.length);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    await send('deleteContentBackward');
+    select(0); await send('deleteContentForward');
+    select(0); await send('deleteContentForward');
+    select(0,2); await send('deleteContentBackward');
+    await send('historyUndo');
+    select(1); await send('deleteContentBackward', {isComposing:true});
+    input.addEventListener('beforeinput',event=>event.preventDefault(),{once:true});
+    await send('deleteContentForward');
+    return JSON.stringify(checks);
+  })()`));
+  assert.deepEqual(report.stalled,['甲👩‍🎨ab','👩‍🎨ab','ab','','ab','ab','ab']);
+  console.log(JSON.stringify({browser:report.browser,checks:['Backspace','Delete','Chinese text','inline emoji','stalled deletion','selection','undo','composition','cancellation']},null,2));
 } catch (error) { report.error = String(error); throw error; }
 finally {
   writeFileSync(join(out, 'results.json'), JSON.stringify(report, null, 2));

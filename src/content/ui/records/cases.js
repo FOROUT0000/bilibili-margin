@@ -201,15 +201,15 @@ export function shelf(canvas,notify){
     const far=abs>1
     z=far?-5:-2
     const span=(distance-z)*.55465*camera.aspect
-    x=sign*Math.min(span*(far?.426:.326),far?17:12.4)
-    y=(far?-.63:.34)*sign+(chosen?.35:0)
+    x=sign*Math.min(span*(far ? 0.426 : 0.326),far?17:12.4)
+    y=(far?-.63:.34)*sign+(chosen ? 0.35 : 0)
     if(!reduced.matches&&playing){y+=Math.sin(ms*.00088+dist*1.6)*.092;dirty=true}
-    rx=.075*sign;ry=-sign*(chosen?.18:.36);rz=sign*(far?.19:.09)
-    scale=Math.min(1,span/31)*(far?.74:chosen?.93:.84)
+    rx=.075*sign;ry=-sign*(chosen ? 0.18 : 0.36);rz=sign*(far ? 0.19 : 0.09)
+    scale=Math.min(1,span/31)*(far ? 0.74 : chosen ? 0.93 : 0.84)
    }
    if(active){
     door.position.x=pivots.lid[0]-(item.slide?5.5*hinge:0)
-    door.position.z=pivots.lid[2]+(item.slide?.085*smooth(hinge*5):0)
+    door.position.z=pivots.lid[2]+(item.slide ? 0.085*smooth(hinge*5) : 0)
     door.rotation.y=item.slide?0:-158*pi/180*hinge
     disc.position.set(pivots.disc[0]+4.95*travel,.39*travel,pivots.disc[2]+.56*rise+2.51*travel)
     disc.rotation.y=ease(disc.rotation.y,travel*.105+smooth((progress-1.78)/.22)*faceTurn,drag?21:8)
@@ -425,8 +425,8 @@ export function shelf(canvas,notify){
   },
 
   lighting(day){
-   softShadow.uniforms.amount.value=day?.29:.66
-   coverShadow.uniforms.amount.value=day?.105:.18
+   softShadow.uniforms.amount.value=day ? 0.29 : 0.66
+   coverShadow.uniforms.amount.value=day ? 0.105 : 0.18
    glass.lighting(day)
   },
   sound(i){if(playing!==i){playing=i;request()}},freeze(on){frozen=on;if(on){cancelAnimationFrame(frame);frame=0;drag=null;mouse.set(0,0);setHover(-1)}else{resize();request()}}}

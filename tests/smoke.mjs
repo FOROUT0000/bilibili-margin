@@ -24,9 +24,13 @@ const PAGES = [
   ['home', 'https://www.bilibili.com/', `(() => { const r = ${R}; if (!r) return ['#margin-root'];
     const miss = []; if (r.querySelectorAll('.grid .card').length < 4) miss.push('.grid .card ×4');
     for (const s of ['header', '.fp-card :is(.fp-cells, .fp-week)', '.hero-search, .hs', '.dash']) if (!r.querySelector(s)) miss.push(s);
-    // 发布时间的绝对时间要单独一行显示
-    const dates = [...r.querySelectorAll('.grid .card .pubtime')].map((e) => e.textContent.trim())
-      .filter((t) => t.length === 19 && t[4] === '-' && t[10] === ' ' && t[13] === ':' && t[16] === ':');
+    // 首页展示简短日期，悬停仍能读取精确到秒的时间。
+    const dates = [...r.querySelectorAll('.home-grid .card .pubtime[datetime]')]
+      .filter(e => {
+        const stamp = e.dataset.tip || e.title;
+        return /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/.test(stamp)
+          && stamp.slice(0, 10) === e.textContent.trim();
+      });
     if (dates.length < 4) miss.push('card publish time missing');
     // 信息行：作者/播放/弹幕用图标 + 数字，不再带「播放 / 弹幕」字样
     const stats = [...r.querySelectorAll('.grid .card .meta > .stat')];

@@ -19,6 +19,7 @@ export type RedesignPage = typeof REDESIGN_PAGES[number];
 export const REDESIGN_LABELS: Record<RedesignPage, string> = { home: '首页', feed: '动态', live: '直播', watch: '播放页' };
 export type ShaderId = 'aurora' | 'silk' | 'mesh' | 'grain' | 'ice' | 'veil' | 'smoke' | 'neuro' | 'flow' | 'rays' | 'blend' | 'flux' | 'gate';
 export type BgMode = 'random' | 'fixed' | 'image' | 'wallpaper' | 'off';
+export type VideoProgressMode = 'floating' | 'docked';
 
 /** 首页可以隐藏的部件（v0.43）：首页顶部的搜索框、日期栏、换一批按钮，以及卡片上的各项信息 */
 export type HomeBit = 'search' | 'date' | 'refresh' | 'author' | 'views' | 'danmaku' | 'ago' | 'dur' | 'reason' | 'modalPlay';
@@ -103,6 +104,10 @@ export interface Settings {
   autoWeb: boolean;
   /** 网页全屏时可以往下滚动看评论（播放器跟着滚走） */
   webScroll: boolean;
+  /** 播放页右下角的视频 / 合集进度悬浮窗（默认关闭，只读取当前播放位置） */
+  videoProgress: boolean;
+  /** 进度卡片呈现方式：右下角悬浮，或固定在右侧栏（有选集时贴在选集上方） */
+  videoProgressMode: VideoProgressMode;
   /** 播放页向下滚动时自动隐藏固定顶栏，上滚或移到顶部边缘时恢复（#258） */
   watchHeaderHide: boolean;
   /** 播放页 HD 分栏布局：左栏大屏播放、右栏独立滚动查看评论或推荐 */
@@ -118,7 +123,9 @@ export interface Settings {
   replyTree: boolean;
   /** 首页每行几个视频：0 = 按窗口宽度自动，4 / 5 = 固定 */
   cols: 0 | 4 | 5 | 6;
-  homeDefaultTab: 'rcmd' | 'popular' | 'following' | 'classic';
+  homeDefaultTab: 'rcmd' | 'popular' | 'following' | 'classic' | 'live';
+  homeTextSize: 14 | 15 | 16 | 18;
+  liveHoverPreview: boolean;
   classicSources: ClassicSource[];
   homeWidth: 'current' | 'compact' | 'fluid';
   /** 点击当前分类标签刷新列表 */
@@ -174,6 +181,8 @@ export interface Settings {
   wide: boolean;
   /** 播放器独立圆角，关闭时不影响页面卡片 */
   playerCorners: boolean;
+  videoGlow: boolean;
+  hideEndRecs: boolean;
   /** RTX 视频增强直通兼容：关闭播放器圆角裁剪与叠加层滤镜，确保视频直通 Windows DirectComposition 硬件叠加层 */
   rtxCompat: boolean;
   /** 播放页 SDR 转 HDR 增强（默认关闭，可用播放器 HDR 按钮或 Alt+H 一键开关） */
@@ -204,6 +213,7 @@ export interface Settings {
   radius: 0 | 50 | 100 | 150;
   /** 评论正文字号（v0.50，B 站评论：评论字太小）：14 默认 / 15 / 16 / 17 */
   commentSize: 14 | 15 | 16 | 17;
+  commentOpacity: number; // -1 follows the active surface, 0–100 sets the background only
   /** 顶栏图标悬停展开文字（v0.50，B 站评论：想要悬停不展开）；关掉后只在点选时展开 */
   headHover: boolean;
   filters: Filters;
@@ -242,6 +252,8 @@ export const DEFAULTS: Settings = {
   favColumns: 3,
   autoWeb: false,
   webScroll: true,
+  videoProgress: false,
+  videoProgressMode: 'floating',
   watchHeaderHide: false,
   watchHdLayout: false,
   watchHdWidth: 400,
@@ -251,6 +263,8 @@ export const DEFAULTS: Settings = {
   replyTree: true,
   cols: 0,
   homeDefaultTab: 'rcmd',
+  homeTextSize: 14,
+  liveHoverPreview: false,
   classicSources: [...CLASSIC_SOURCES],
   homeWidth: 'current',
   tabRefresh: false,
@@ -282,6 +296,8 @@ export const DEFAULTS: Settings = {
   hideHotSearch: false,
   wide: false,
   playerCorners: true,
+  videoGlow: false,
+  hideEndRecs: false,
   rtxCompat: false,
   hdrEnhance: false,
   hdrStrength: 'standard',
@@ -297,6 +313,7 @@ export const DEFAULTS: Settings = {
   rerank: false,
   radius: 100,
   commentSize: 14,
+  commentOpacity: -1,
   headHover: true,
   filters: { keywords: [], ups: [], minViews: 0, minDuration: 0 },
   bg: { mode: 'random', shader: 'aurora', intensity: 0.6, wallpaperId: '', blur: 0, fit: 'cover', rate: 1, rotate: 'off' },
@@ -308,6 +325,10 @@ export function cleanFont(v: unknown): string {
 }
 
 /** 命令面板动画速度（%）限定在 50–200，超出范围或不是数字时回默认 100 */
+function normalizeCommentOpacity(v: unknown): number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100 ? v : -1;
+}
+
 export function clampPaletteSpeed(v: unknown): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.min(200, Math.max(50, Math.round(v))) : 100;
 }
@@ -358,7 +379,9 @@ function merge(raw: (Partial<Settings> & { autoUpdate?: unknown; palette?: unkno
     dynamicSize: r.dynamicSize === 14 || r.dynamicSize === 18 || r.dynamicSize === 20 ? r.dynamicSize : 16,
     feedAutoRefresh: r.feedAutoRefresh === true,
     zoom: r.zoom === 110 || r.zoom === 120 ? r.zoom : 100,
-    homeDefaultTab: r.homeDefaultTab === 'popular' || r.homeDefaultTab === 'following' || r.homeDefaultTab === 'classic' ? r.homeDefaultTab : 'rcmd',
+    homeDefaultTab: r.homeDefaultTab === 'popular' || r.homeDefaultTab === 'following' || r.homeDefaultTab === 'classic' || r.homeDefaultTab === 'live' ? r.homeDefaultTab : 'rcmd',
+    homeTextSize: r.homeTextSize === 15 || r.homeTextSize === 16 || r.homeTextSize === 18 ? r.homeTextSize : 14,
+    liveHoverPreview: r.liveHoverPreview === true,
     classicSources: normalizeClassicSources(r.classicSources),
     homeWidth: r.homeWidth === 'compact' || r.homeWidth === 'fluid' ? r.homeWidth : 'current',
     tabRefresh: r.tabRefresh === true,
@@ -379,11 +402,15 @@ function merge(raw: (Partial<Settings> & { autoUpdate?: unknown; palette?: unkno
     hideHotSearch: r.hideHotSearch === true,
     wide: r.wide === true,
     watchHeaderHide: r.watchHeaderHide === true,
+    videoProgress: r.videoProgress === true,
+    videoProgressMode: r.videoProgressMode === 'docked' ? 'docked' : 'floating',
     watchHdLayout: r.watchHdLayout === true,
     watchHdWidth: r.watchHdWidth === 360 || r.watchHdWidth === 440 ? r.watchHdWidth : 400,
     watchHdTab: r.watchHdTab === 'recommend' ? 'recommend' : 'comments',
     headerStatic: r.headerStatic === true,
     playerCorners: r.playerCorners !== false,
+    videoGlow: r.videoGlow === true,
+    hideEndRecs: r.hideEndRecs === true,
     rtxCompat: r.rtxCompat === true,
     hdrEnhance: r.hdrEnhance === true,
     hdrStrength: r.hdrStrength === 'soft' || r.hdrStrength === 'vivid' ? r.hdrStrength : 'standard',
@@ -401,6 +428,7 @@ function merge(raw: (Partial<Settings> & { autoUpdate?: unknown; palette?: unkno
     appFeed: r.appFeed === true,
     rerank: r.rerank === true,
     radius: r.radius === 0 || r.radius === 50 || r.radius === 150 ? r.radius : 100,
+    commentOpacity: normalizeCommentOpacity(r.commentOpacity),
     commentSize: r.commentSize === 15 || r.commentSize === 16 || r.commentSize === 17 ? r.commentSize : 14,
     headHover: r.headHover !== false,
   };
@@ -496,7 +524,7 @@ export function sanitizeSettings(raw: unknown): Settings | null {
   if (typeof r.uiEffects === 'boolean') out.uiEffects = r.uiEffects;
   if (typeof r.dynamicVideoOnly === 'boolean') out.dynamicVideoOnly = r.dynamicVideoOnly;
   if (r.favColumns === 2 || r.favColumns === 3 || r.favColumns === 4) out.favColumns = r.favColumns;
-  const bool = (k: 'enabled' | 'hoverPreview' | 'watch' | 'intro' | 'footprint' | 'weather' | 'favDirect' | 'autoWeb' | 'webScroll' | 'watchHeaderHide' | 'watchHdLayout' | 'headerStatic' | 'speedKeys' | 'replyTree' | 'idDrag' | 'monoNum' | 'reduceMotion' | 'wide' | 'hideAds' | 'sponsorSkip' | 'danmakuJump' | 'danmakuAirborne' | 'msgRemind' | 'appFeed' | 'rerank' | 'headHover' | 'tabRefresh') => { if (typeof r[k] === 'boolean') out[k] = r[k] as boolean; };
+  const bool = (k: 'enabled' | 'hoverPreview' | 'watch' | 'intro' | 'footprint' | 'weather' | 'favDirect' | 'autoWeb' | 'webScroll' | 'videoProgress' | 'watchHeaderHide' | 'watchHdLayout' | 'headerStatic' | 'speedKeys' | 'replyTree' | 'idDrag' | 'monoNum' | 'reduceMotion' | 'wide' | 'hideAds' | 'sponsorSkip' | 'danmakuJump' | 'danmakuAirborne' | 'msgRemind' | 'appFeed' | 'rerank' | 'headHover' | 'tabRefresh') => { if (typeof r[k] === 'boolean') out[k] = r[k] as boolean; };
   bool('sponsorSkip'); bool('danmakuJump');
   bool('danmakuAirborne');
   bool('headerStatic');
@@ -504,14 +532,17 @@ export function sanitizeSettings(raw: unknown): Settings | null {
   if (r.watchHdWidth === 360 || r.watchHdWidth === 400 || r.watchHdWidth === 440) out.watchHdWidth = r.watchHdWidth;
   if (r.watchHdTab === 'comments' || r.watchHdTab === 'recommend') out.watchHdTab = r.watchHdTab;
   bool('enabled'); bool('hoverPreview'); bool('watch'); bool('intro'); bool('footprint'); bool('weather'); bool('favDirect'); bool('autoWeb'); bool('webScroll'); bool('watchHeaderHide'); bool('speedKeys'); bool('replyTree'); bool('idDrag'); bool('monoNum');
+  bool('videoProgress');
   bool('reduceMotion'); bool('wide'); bool('hideAds'); bool('msgRemind'); bool('appFeed'); bool('rerank'); bool('headHover'); bool('tabRefresh');
   if (r.radius === 0 || r.radius === 50 || r.radius === 100 || r.radius === 150) out.radius = r.radius;
+  if (r.commentOpacity !== undefined) out.commentOpacity = normalizeCommentOpacity(r.commentOpacity);
   if (r.commentSize === 14 || r.commentSize === 15 || r.commentSize === 16 || r.commentSize === 17) out.commentSize = r.commentSize;
   if (typeof r.bodyFont === 'string') out.bodyFont = cleanFont(r.bodyFont);
   if (Array.isArray(r.headHide)) out.headHide = strList(r.headHide);
   if (Array.isArray(r.headOrder)) out.headOrder = strList(r.headOrder);
   if (typeof r.headLabels === 'boolean') out.headLabels = r.headLabels;
   if (typeof r.courseEnabled === 'boolean') out.courseEnabled = r.courseEnabled;
+  if (r.videoProgressMode === 'floating' || r.videoProgressMode === 'docked') out.videoProgressMode = r.videoProgressMode;
   if (r.feedLayout === 'classic' || r.feedLayout === 'sidebar') out.feedLayout = r.feedLayout;
   if (r.dynamicSize === 14 || r.dynamicSize === 16 || r.dynamicSize === 18 || r.dynamicSize === 20) out.dynamicSize = r.dynamicSize;
   if (typeof r.feedAutoRefresh === 'boolean') out.feedAutoRefresh = r.feedAutoRefresh;
@@ -520,10 +551,14 @@ export function sanitizeSettings(raw: unknown): Settings | null {
   if (r.zoom === 100 || r.zoom === 110 || r.zoom === 120) out.zoom = r.zoom;
   if (r.titleFont === 'serif' || r.titleFont === 'sans') out.titleFont = r.titleFont;
   if (r.cols === 0 || r.cols === 4 || r.cols === 5 || r.cols === 6) out.cols = r.cols;
-  if (r.homeDefaultTab === 'rcmd' || r.homeDefaultTab === 'popular' || r.homeDefaultTab === 'following' || r.homeDefaultTab === 'classic') out.homeDefaultTab = r.homeDefaultTab;
+  if (r.homeDefaultTab === 'rcmd' || r.homeDefaultTab === 'popular' || r.homeDefaultTab === 'following' || r.homeDefaultTab === 'classic' || r.homeDefaultTab === 'live') out.homeDefaultTab = r.homeDefaultTab;
+  if (r.homeTextSize === 14 || r.homeTextSize === 15 || r.homeTextSize === 16 || r.homeTextSize === 18) out.homeTextSize = r.homeTextSize;
+  if (typeof r.liveHoverPreview === 'boolean') out.liveHoverPreview = r.liveHoverPreview;
   out.classicSources = normalizeClassicSources(r.classicSources);
   if (r.homeWidth === 'current' || r.homeWidth === 'compact' || r.homeWidth === 'fluid') out.homeWidth = r.homeWidth;
   if (typeof r.playerCorners === 'boolean') out.playerCorners = r.playerCorners;
+  if (typeof r.videoGlow === 'boolean') out.videoGlow = r.videoGlow;
+  if (typeof r.hideEndRecs === 'boolean') out.hideEndRecs = r.hideEndRecs;
   if (typeof r.rtxCompat === 'boolean') out.rtxCompat = r.rtxCompat;
   if (typeof r.hdrEnhance === 'boolean') out.hdrEnhance = r.hdrEnhance;
   if (r.hdrStrength === 'soft' || r.hdrStrength === 'standard' || r.hdrStrength === 'vivid') out.hdrStrength = r.hdrStrength;

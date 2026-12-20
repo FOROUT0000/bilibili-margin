@@ -18,6 +18,11 @@ const setChromeMock = () => {
   };
 };
 
+it('评论底色默认跟随主题，导入时保留全透明并拒绝非法值', () => {
+  for (const value of [0, 55, 100]) expect(sanitizeSettings({ commentOpacity: value })?.commentOpacity).toBe(value);
+  for (const value of [null, '80', 101, -10, 1.5]) expect(sanitizeSettings({ commentOpacity: value })?.commentOpacity).toBe(-1);
+});
+
 describe('settings 迁移（merge / loadSettings）', () => {
   it('旧版配色不再写回，仍保留主题与命令面板动画速度', async () => {
     store.set('margin:settings', { palette: 'mist', theme: 'dark', paletteSpeed: 125 });
@@ -138,6 +143,24 @@ describe('settings 迁移（merge / loadSettings）', () => {
     expect(sanitizeSettings({ watchHeaderHide: true })?.watchHeaderHide).toBe(true);
     expect(sanitizeSettings({ watchHeaderHide: 'true' })?.watchHeaderHide).toBe(false);
   });
+  it('视频进度悬浮窗默认关闭，保存和导入仅接受布尔值', async () => {
+    expect(DEFAULTS.videoProgress).toBe(false);
+    expect((await loadSettings()).videoProgress).toBe(false);
+    await saveSettings({ videoProgress: true });
+    expect((await loadSettings()).videoProgress).toBe(true);
+    expect(sanitizeSettings({ videoProgress: true })?.videoProgress).toBe(true);
+    expect(sanitizeSettings({ videoProgress: 'true' })?.videoProgress).toBe(false);
+  });
+  it('视频进度卡片默认悬浮，显示方式只接受悬浮 / 固定两档', async () => {
+    expect(DEFAULTS.videoProgressMode).toBe('floating');
+    expect((await loadSettings()).videoProgressMode).toBe('floating');
+    await saveSettings({ videoProgressMode: 'docked' });
+    expect((await loadSettings()).videoProgressMode).toBe('docked');
+    expect(sanitizeSettings({ videoProgressMode: 'docked' })?.videoProgressMode).toBe('docked');
+    expect(sanitizeSettings({ videoProgressMode: 'floating' })?.videoProgressMode).toBe('floating');
+    expect(sanitizeSettings({ videoProgressMode: 'other' })?.videoProgressMode).toBe('floating');
+    expect(sanitizeSettings({ videoProgressMode: true })?.videoProgressMode).toBe('floating');
+  });
   it('播放页 HD 分栏布局及右侧栏宽度 / 默认标签默认关闭并校验合法枚举', async () => {
     expect(DEFAULTS).toMatchObject({ watchHdLayout: false, watchHdWidth: 400, watchHdTab: 'comments' });
     await saveSettings({ watchHdLayout: true, watchHdWidth: 440, watchHdTab: 'recommend' });
@@ -192,6 +215,15 @@ describe('settings 迁移（merge / loadSettings）', () => {
     store.set('margin:settings', { classicSources });
     expect((await loadSettings()).classicSources).toEqual(expected);
     expect(sanitizeSettings({ classicSources })?.classicSources).toEqual(expected);
+  });
+
+  it('首页直播预览必须明确开启，字号和默认分区独立保存', async () => {
+    store.set('margin:settings', { liveHoverPreview: 'true', homeTextSize: 123, homeDefaultTab: 'unknown' });
+    expect(await loadSettings()).toMatchObject({ liveHoverPreview: false, homeTextSize: 14, homeDefaultTab: 'rcmd' });
+    const patch = { liveHoverPreview: true, homeTextSize: 16, homeDefaultTab: 'live' } as const;
+    await saveSettings(patch);
+    expect(await loadSettings()).toMatchObject(patch);
+    expect(sanitizeSettings(patch)).toMatchObject(patch);
   });
 
   it('保存部分回顾来源后按标准顺序重新载入', async () => {

@@ -28,6 +28,14 @@ npm run pack
 
 该命令会生成 `margin.zip`，用于浏览器扩展商店提审或手动安装。
 
+### Chrome 网上应用店
+
+在 Chrome 开发者后台的**现有扩展**上传 Release 中的 `margin.zip` 即可手动提审。Firefox 使用另一份包。
+
+要启用正式版自动提审，请按 [Chrome Web Store API v2 文档](https://developer.chrome.com/docs/webstore/using-api) 开启 API 并授权 `https://www.googleapis.com/auth/chromewebstore`，在仓库的 Actions Secrets 中配置 `CWS_PUBLISHER_ID`、`CWS_EXTENSION_ID`、`CWS_CLIENT_ID`、`CWS_CLIENT_SECRET` 和 `CWS_REFRESH_TOKEN`。请勿把凭据写入源码、日志或 Issue。
+
+仅发布 `v*` 标签且 GitHub Release 成功后运行。未配置时跳过，配置不完整时单独报错。脚本校验标签和包内版本，在上一版待审时停止，等待上传完成后提交审核。商店沿用现有可见范围，审核通过后发布。可用 `node --test tests/chrome-publish.mjs` 离线验证。
+
 ## 开发版与稳定版
 
 日常改动从 `dev` 开分支，提交 PR 时将目标设为 `dev`。合入后 Actions 运行构建与冒烟回归，用户可按 [README 的尝鲜说明](README.md#开发版尝鲜) 安装对应提交的制品。

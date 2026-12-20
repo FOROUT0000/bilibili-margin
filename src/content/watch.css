@@ -9,6 +9,16 @@ html.margin-skin {
   --sh-md: 0 4px 8px rgb(var(--shadow-rgb) / 0.08), 0 14px 14px rgb(var(--shadow-rgb) / 0.07), 0 32px 19px rgb(var(--shadow-rgb) / 0.04), 0 57px 22px rgb(var(--shadow-rgb) / 0.01);
   --sh-lg: 0 7px 14px rgb(var(--shadow-rgb) / 0.12), 0 27px 25px rgb(var(--shadow-rgb) / 0.1), 0 60px 34px rgb(var(--shadow-rgb) / 0.06), 0 106px 41px rgb(var(--shadow-rgb) / 0.02);
 }
+html.margin-watch.margin-hide-end-recs .bpx-player-ending-related-item:not(:has(.bpx-player-ending-related-item-cancel)),
+html.margin-watch.margin-hide-end-recs .bpx-player-ending-related-item :is(.bpx-player-ending-related-item-cover,.bpx-player-ending-related-item-title,.bpx-player-ending-related-item-watchlater):not(:has(.bpx-player-ending-related-item-cancel)) { display:none !important; }
+html.margin-watch:not(.margin-listening-bg) .bpx-player-container[data-margin-glow]:is([data-screen="normal"],[data-screen="wide"],:not([data-screen])) {
+  box-shadow: var(--margin-glow) !important;
+  transition: box-shadow .36s linear;
+}
+html.margin-watch-hd-active #margin-hd-comments-slot :is(#commentapp,#comment,bili-comments,.reply-info,.sub-reply-info) {
+  box-sizing:border-box; min-width:0 !important; max-width:100% !important;
+}
+html.margin-watch-hd-active #margin-hd-comments-slot :is(.reply-info,.sub-reply-info) { height:auto !important; row-gap:4px; }
 /* Legacy comment markup keeps the site's own reply target and sign-in flow. */
 html.margin-watch-hd-active #margin-hd-comments-slot :is(.reply-info,.sub-reply-info) { flex-wrap:wrap; }
 html.margin-watch-hd-active #margin-hd-comments-slot .reply-btn:not([hidden]) { display:inline-flex!important; visibility:visible!important; opacity:1!important; min-height:24px; align-items:center; }
@@ -70,6 +80,48 @@ html.margin-skin.theme-fading :is(body, .video-info-container, .video-title, .up
   transition: background-color var(--fade) ease, color var(--fade) ease;
 }
 
+/* 活动页（/festival/*）：仅改顶栏与播放器，不覆盖页面底色/字体/正文 */
+html.margin-festival {
+  --shadow-rgb: 24 22 20;
+  --sh-md: 0 4px 8px rgb(var(--shadow-rgb) / 0.08), 0 14px 14px rgb(var(--shadow-rgb) / 0.07), 0 32px 19px rgb(var(--shadow-rgb) / 0.04), 0 57px 22px rgb(var(--shadow-rgb) / 0.01);
+  --m-surface: #ffffff; --m-line: rgb(23 24 26 / .09);
+  --m-mono: var(--margin-mono, "Geist Mono", "Margin Sans SC", ui-monospace, SFMono-Regular, Menlo, monospace);
+  --m-player-radius: calc(16px * var(--margin-player-rk, var(--margin-rk, 1)));
+}
+html.margin-festival[data-margin-theme="dark"] {
+  --shadow-rgb: 0 0 0;
+  --sh-md: 0 4px 8px rgb(var(--shadow-rgb) / 0.2), 0 14px 14px rgb(var(--shadow-rgb) / 0.18), 0 32px 19px rgb(var(--shadow-rgb) / 0.1), 0 57px 22px rgb(var(--shadow-rgb) / 0.03);
+  --m-surface: #1a1a1c; --m-line: rgb(255 255 255 / .08);
+}
+html.margin-festival .bpx-player-container {
+  --bg1: #ffffff; --bg2: #f5f4f1; --bg3: #efeeea;
+  --text1: #17181a; --text2: #55575c; --text3: #66686d;
+  --line_regular: #e3e2dd; --graph_bg_thin: #f5f4f1;
+  --brand_blue: var(--margin-primary, #00aeec);
+  --brand_blue_thin: color-mix(in srgb, var(--brand_blue) 12%, var(--m-surface));
+  color-scheme: light;
+}
+html.margin-festival[data-margin-theme="dark"] .bpx-player-container {
+  --bg1: #1a1a1c; --bg2: #111112; --bg3: #232326;
+  --text1: #ededee; --text2: #b4b5b9; --text3: #9a9ba0;
+  --line_regular: #2c2c30; --graph_bg_thin: #18181a;
+  --brand_blue_thin: color-mix(in srgb, var(--brand_blue) 20%, var(--m-surface));
+  color-scheme: dark;
+}
+html.margin-festival #biliMainHeader,
+html.margin-festival #bili-header-container,
+html.margin-festival .bili-header,
+html.margin-festival .international-header,
+html.margin-festival #internationalHeader,
+html.margin-festival .mini-header,
+html.margin-festival .z-top-container,
+html.margin-festival .bili-header-m { display: none !important; }
+html.margin-festival:not(.margin-webscreen):not(.margin-watch-compact) body { padding-top: 72px !important; }
+html.margin-festival:is(.margin-webscreen, .margin-watch-compact) body { padding-top: 0 !important; }
+html.margin-festival:not(.margin-webscreen):not(.margin-watch-header-hidden):not(.margin-watch-compact):not(.margin-header-static) { scroll-padding-top: 96px; }
+html.margin-festival bili-popup { z-index: 10001 !important; }
+html.margin-festival.margin-webscreen #margin-watch-top { display: none; }
+
 /* 顶栏：原生顶栏隐藏，换成 MARGIN 顶栏（#margin-watch-top，Shadow DOM）。
    顶栏本身透明，只有搜索框和快捷入口是玻璃；整条放行点击（见 06-watch.css 的 .app.wt），两侧空白不遮下面滚过的内容 */
 html.margin-skin #biliMainHeader,
@@ -92,6 +144,9 @@ html.margin-watch .video-info-container { height: auto !important; padding-top: 
 html.margin-watch.margin-wide .video-info-container { width: var(--m-wide-width, 100%) !important; max-width: none !important; box-sizing: border-box; }
 html.margin-watch .video-info-title { height: auto !important; margin-bottom: 10px; }
 html.margin-course #root [class*="_contentWrap_"] > [class*="_courseTitle_"],
+html.margin-watch :is(h1.video-title, .video-info-title .video-title, a.video-title, h1.video-title *, .video-info-title .video-title *) {
+  user-select: text !important; -webkit-user-drag: none; cursor: text;
+}
 html.margin-watch h1.video-title, html.margin-watch .video-info-title .video-title {
   font: 600 24px/1.38 var(--m-sans) !important; letter-spacing: .01em; color: var(--m-ink) !important;
   white-space: normal !important; overflow: visible !important; height: auto !important; max-height: none !important; -webkit-line-clamp: unset !important;
@@ -103,46 +158,52 @@ html.margin-watch .video-info-detail .item, html.margin-watch .pubdate-ip-text {
 html.margin-watch .video-info-detail svg, html.margin-watch .video-info-detail .icon { color: var(--m-muted) !important; fill: currentColor; }
 
 /* 播放器：圆角卡片 + 柔和阴影（只在普通 / 宽屏模式） */
-html.margin-watch #playerWrap { border-radius: var(--m-player-radius); background: transparent !important; }
+html:is(.margin-watch, .margin-festival) #playerWrap,
+html.margin-festival #bilibili-player { border-radius: var(--m-player-radius); background: transparent !important; }
 /* 播放器后面的黑色占位层：圆角外露出来就是「黑边」 */
-html.margin-watch #bilibili-player-placeholder, html.margin-watch #bilibili-player-placeholder-top,
-html.margin-watch #bilibili-player-placeholder-bottom { border-radius: var(--m-player-radius); }
-html.margin-watch #bilibili-player-placeholder, html.margin-watch #bilibili-player-placeholder * {
+html:is(.margin-watch, .margin-festival) #bilibili-player-placeholder, html:is(.margin-watch, .margin-festival) #bilibili-player-placeholder-top,
+html:is(.margin-watch, .margin-festival) #bilibili-player-placeholder-bottom { border-radius: var(--m-player-radius); }
+html:is(.margin-watch, .margin-festival) #bilibili-player-placeholder, html:is(.margin-watch, .margin-festival) #bilibili-player-placeholder * {
   background: transparent !important; box-shadow: none !important;
 }
 html.margin-watch #app.app-v1, html.margin-watch #app { background: transparent !important; }
 /* 原生加载阶段尚未写入 data-screen，先沿用普通模式的圆角。 */
-html.margin-watch .bpx-player-container:not([data-screen]),
-html.margin-watch .bpx-player-container[data-screen="normal"],
-html.margin-watch .bpx-player-container[data-screen="wide"] {
+html:is(.margin-watch, .margin-festival) .bpx-player-container:not([data-screen]),
+html:is(.margin-watch, .margin-festival) .bpx-player-container[data-screen="normal"],
+html:is(.margin-watch, .margin-festival) .bpx-player-container[data-screen="wide"] {
   border-radius: var(--m-player-radius) !important; background: transparent !important;
   box-shadow: var(--sh-md) !important;
 }
 /* 视频区使用圆角裁剪，避免视频帧经过合成遮罩。 */
-html.margin-watch .bpx-player-container:not([data-screen]) .bpx-player-video-area,
-html.margin-watch .bpx-player-container[data-screen="normal"] .bpx-player-video-area,
-html.margin-watch .bpx-player-container[data-screen="wide"] .bpx-player-video-area {
+html:is(.margin-watch, .margin-festival) .bpx-player-container:not([data-screen]) .bpx-player-video-area,
+html:is(.margin-watch, .margin-festival) .bpx-player-container[data-screen="normal"] .bpx-player-video-area,
+html:is(.margin-watch, .margin-festival) .bpx-player-container[data-screen="wide"] .bpx-player-video-area {
   border-radius: var(--m-player-radius) var(--m-player-radius) 0 0; overflow: clip;
 }
-html.margin-watch :is(.bpx-player-video-area, .bpx-player-video-perch, .bpx-player-video-wrap) {
+html.margin-festival .bpx-player-container:not([data-screen]):not(:has(.bpx-player-sending-area)) .bpx-player-video-area,
+html.margin-festival .bpx-player-container[data-screen="normal"]:not(:has(.bpx-player-sending-area)) .bpx-player-video-area,
+html.margin-festival .bpx-player-container[data-screen="wide"]:not(:has(.bpx-player-sending-area)) .bpx-player-video-area {
+  border-radius: var(--m-player-radius);
+}
+html:is(.margin-watch, .margin-festival) :is(.bpx-player-video-area, .bpx-player-video-perch, .bpx-player-video-wrap) {
   box-sizing: border-box; min-width: 0; min-height: 0; padding: 0 !important; border: 0 !important; outline: 0 !important;
 }
-:where(html.margin-watch) :where(.bpx-player-video-perch, .bpx-player-video-wrap) { width: 100%; height: 100%; }
-:where(html.margin-watch .bpx-player-video-area[data-margin-exact-fit="1"] .bpx-player-video-wrap) :where(video, bwp-video) {
+:where(html:is(.margin-watch, .margin-festival)) :where(.bpx-player-video-perch, .bpx-player-video-wrap) { width: 100%; height: 100%; }
+:where(html:is(.margin-watch, .margin-festival) .bpx-player-video-area[data-margin-exact-fit="1"] .bpx-player-video-wrap) :where(video, bwp-video) {
   object-fit: cover;
 }
-html.margin-watch:is(.margin-rtx-compat, .margin-player-square) :is(
-  #playerWrap, .bpx-player-container, .bpx-player-primary-area, .bpx-player-video-area, .bpx-player-video-perch, .bpx-player-video-wrap
+html:is(.margin-watch, .margin-festival):is(.margin-rtx-compat, .margin-player-square) :is(
+  #playerWrap, #bilibili-player, .bpx-player-container, .bpx-player-primary-area, .bpx-player-video-area, .bpx-player-video-perch, .bpx-player-video-wrap
 ) {
   border-radius: 0 !important; overflow: visible !important; clip-path: none !important;
   -webkit-mask-image: none !important; mask-image: none !important; isolation: auto !important;
 }
-html.margin-watch .bpx-player-container:not([data-screen]) .bpx-player-primary-area,
-html.margin-watch .bpx-player-container[data-screen="normal"] .bpx-player-primary-area,
-html.margin-watch .bpx-player-container[data-screen="wide"] .bpx-player-primary-area { border-radius: var(--m-player-radius); background: transparent !important; }
-html.margin-watch .bpx-player-sending-area { background: var(--m-surface) !important; border-radius: 0 0 var(--m-player-radius) var(--m-player-radius); }
+html:is(.margin-watch, .margin-festival) .bpx-player-container:not([data-screen]) .bpx-player-primary-area,
+html:is(.margin-watch, .margin-festival) .bpx-player-container[data-screen="normal"] .bpx-player-primary-area,
+html:is(.margin-watch, .margin-festival) .bpx-player-container[data-screen="wide"] .bpx-player-primary-area { border-radius: var(--m-player-radius); background: transparent !important; }
+html:is(.margin-watch, .margin-festival) .bpx-player-sending-area { background: var(--m-surface) !important; border-radius: 0 0 var(--m-player-radius) var(--m-player-radius); }
 /* 发送栏自己有一层直角底色，会盖住外层的下圆角 */
-html.margin-watch .bpx-player-sending-area .bpx-player-sending-bar { background: transparent !important; border-radius: 0 0 var(--m-player-radius) var(--m-player-radius) !important; }
+html:is(.margin-watch, .margin-festival) .bpx-player-sending-area .bpx-player-sending-bar { background: transparent !important; border-radius: 0 0 var(--m-player-radius) var(--m-player-radius) !important; }
 
 /* 互动条：点赞 / 投币 / 收藏 / 分享做成胶囊 */
 html.margin-watch .video-toolbar-container { border-bottom: 0 !important; padding: 20px 0 6px !important; box-sizing: border-box; flex-wrap: wrap; gap: 8px 12px; }
@@ -174,7 +235,10 @@ html.margin-watch .tag-link {
   border-radius: 999px !important; background: var(--m-chip) !important; color: var(--m-muted) !important; height: 30px !important; line-height: 30px !important; padding: 0 16px !important;
 }
 html.margin-watch .tag-link:hover { color: var(--m-accent) !important; }
-html.margin-watch #commentapp { margin-top: 20px; padding: 24px 24px 24px; }
+html.margin-watch #commentapp { margin-top: 20px; padding: 24px; }
+html.margin-watch[data-margin-comment-opacity] :is(#commentapp, #margin-hd-comments-slot > #comment, .playlist-container--left > #comment) {
+  background: color-mix(in srgb, var(--m-surface) var(--margin-comment-opacity), transparent) !important;
+}
 /* 评论排版（v0.39.2）：B 站评论组件在多层 Shadow DOM 里，正文默认 12px/18px 太挤；
  * 它读这些自定义属性（可穿透 Shadow DOM 继承），在宿主上统一成 14px/24px（约 1.7 倍行高，clreq 推荐区间）、思源黑体，昵称 13px */
 html.margin-skin #commentapp, html.margin-skin bili-comments {
@@ -232,6 +296,8 @@ html.margin-course #root [class*="_chapterWrap_"],
 html.margin-watch .video-pod, html.margin-watch .base-video-sections-v1, html.margin-watch .multi-page-v1 {
   background: var(--m-surface) !important; border: 1px solid var(--m-line) !important; border-radius: var(--m-radius) !important;
 }
+html.margin-watch #margin-video-progress-dock { display: block; width: 100%; margin: 0 0 16px; }
+html.margin-watch #margin-video-progress-dock[hidden] { display: none !important; }
 
 /* 「接下来播放」和推荐列表共用一块读面。留出卡片悬停的负边距，不给整栏铺底或裁剪预览。 */
 html.margin-watch .right-container .recommend-list-v1 {
@@ -478,7 +544,7 @@ html.margin-skin .video-title, html.margin-skin .title-txt { text-wrap: pretty; 
 /* 弹幕发送栏与坞同一语言：输入框胶囊、发送键圆角 */
 
 /* B 站在发送栏 ::before 画了一根 #f4f4f4 的 1px 线，深色机身上就是视频下沿那道白边 */
-html.margin-watch .bpx-player-sending-area::before { display: none !important; }
+html:is(.margin-watch, .margin-festival) .bpx-player-sending-area::before { display: none !important; }
 
 /* v0.41.0 一张卡片（21st Post Card / shadcnui-blocks card-06）：播放器 + 互动条 + 简介 + 标签共用一块表面；
    底板 .m-wcard 由 ui/watch-card.ts 对齐。播放器贴卡片顶边，下面的内容内缩 20px */
@@ -605,28 +671,28 @@ html.margin-webscroll .bpx-player-container[data-screen="web"]:not(.mode-webscre
 html.margin-webscroll .bpx-player-container[data-screen="web"] :is(.bpx-player-primary-area, .bpx-player-video-area) {
   height: 100% !important; max-height: 100% !important; min-height: 0 !important; box-sizing: border-box;
 }
-html.margin-watch .bpx-player-container[data-screen="web"] .bpx-player-shadow-progress-area { bottom: 0 !important; z-index: 65 !important; }
+html:is(.margin-watch, .margin-festival) .bpx-player-container[data-screen="web"] .bpx-player-shadow-progress-area { bottom: 0 !important; z-index: 65 !important; }
 html.margin-webscroll.margin-watch :is(.left-container, .playlist-container--left) > .m-wcard:not([hidden]) { display: block !important; }
 
-html.margin-watch .bpx-player-ctrl-btn.m-hdr-btn {
+html:is(.margin-watch, .margin-festival) .bpx-player-ctrl-btn.m-hdr-btn {
   display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 44px;
   padding: 0 4px; border: 0; background: transparent; color: #fff; cursor: pointer;
 }
-html.margin-watch .m-hdr-btn span {
+html:is(.margin-watch, .margin-festival) .m-hdr-btn span {
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px; border: 1px solid rgb(255 255 255 / .45);
   border-radius: 999px; font: 500 10px/1 var(--m-mono);
 }
-html.margin-watch .m-hdr-btn span::before {
+html:is(.margin-watch, .margin-festival) .m-hdr-btn span::before {
   content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45;
 }
-html.margin-watch .m-hdr-btn[aria-pressed="true"] span { color: #ffd380; border-color: currentColor; }
-html.margin-watch .m-hdr-btn[aria-pressed="true"] span::before { opacity: 1; }
-:where(html.margin-watch) .bpx-player-video-wrap:where(.m-hdr-position) { position: relative; }
-html.margin-watch .m-hdr-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-html.margin-watch .m-hdr-fallback[data-hdr-strength="soft"] { --m-hdr-filter: contrast(1.03) saturate(1.05) brightness(1.01); }
-html.margin-watch .m-hdr-fallback[data-hdr-strength="standard"] { --m-hdr-filter: contrast(1.06) saturate(1.10) brightness(1.03); }
-html.margin-watch .m-hdr-fallback[data-hdr-strength="vivid"] { --m-hdr-filter: contrast(1.09) saturate(1.16) brightness(1.05); }
-html.margin-watch .m-hdr-fallback :is(video, bwp-video):not(bwp-video video) { filter: var(--m-hdr-filter); }
+html:is(.margin-watch, .margin-festival) .m-hdr-btn[aria-pressed="true"] span { color: #ffd380; border-color: currentColor; }
+html:is(.margin-watch, .margin-festival) .m-hdr-btn[aria-pressed="true"] span::before { opacity: 1; }
+:where(html:is(.margin-watch, .margin-festival)) .bpx-player-video-wrap:where(.m-hdr-position) { position: relative; }
+html:is(.margin-watch, .margin-festival) .m-hdr-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+html:is(.margin-watch, .margin-festival) .m-hdr-fallback[data-hdr-strength="soft"] { --m-hdr-filter: contrast(1.03) saturate(1.05) brightness(1.01); }
+html:is(.margin-watch, .margin-festival) .m-hdr-fallback[data-hdr-strength="standard"] { --m-hdr-filter: contrast(1.06) saturate(1.10) brightness(1.03); }
+html:is(.margin-watch, .margin-festival) .m-hdr-fallback[data-hdr-strength="vivid"] { --m-hdr-filter: contrast(1.09) saturate(1.16) brightness(1.05); }
+html:is(.margin-watch, .margin-festival) .m-hdr-fallback :is(video, bwp-video):not(bwp-video video) { filter: var(--m-hdr-filter); }
 
 /* v0.48 网页全屏可滚动时的滚轮音量提示 */
 .m-voltip { position: absolute; left: 50%; top: 50%; z-index: 120; transform: translate(-50%, -50%) scale(.96);
@@ -641,7 +707,7 @@ html.margin-skin .reply-item .reply-content, html.margin-skin .sub-reply-item .r
 html.margin-watch.margin-watch-hd-active { --m-hd-top: 76px; }
 html.margin-watch.margin-watch-hd-active.margin-watch-header-hidden { --m-hd-top: 12px; }
 html.margin-watch.margin-watch-hd-active,
-html.margin-watch.margin-watch-hd-active body { height: 100dvh !important; overflow: hidden !important; }
+html.margin-watch.margin-watch-hd-active body { height: 100dvh !important; margin: 0 !important; overflow: hidden !important; overscroll-behavior: none; }
 html.margin-watch:is(.margin-watch-hd-active, [data-margin-hd-preview]) :is(.video-container-v1, .playlist-container) {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) var(--m-hd-width, 400px) !important;
@@ -700,7 +766,11 @@ html.margin-watch:is(.margin-watch-hd-active, [data-margin-hd-preview]) :is(.vid
   flex: 1 1 auto; min-height: 0; height: 100%; width: 100% !important; box-sizing: border-box;
   overflow-y: auto !important; overflow-x: hidden !important;
   overscroll-behavior: contain; padding: 0 4px 32px 0 !important;
-  scrollbar-width: thin;
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 60px;
+  /* The native right rail can suppress hit testing on the scrollbar itself. */
+  pointer-events: auto !important;
 }
 html.margin-watch[data-margin-hd-preview] :is(.left-container, .playlist-container--left) :is(#commentapp, #comment),
 html.margin-watch[data-margin-hd-preview="comments"] :is(.right-container-inner, .right-container:not(:has(.right-container-inner)), .playlist-container--right:not(:has(.right-container-inner))) > :not(.up-panel-container) { display: none !important; }
@@ -723,7 +793,16 @@ html.margin-watch.margin-watch-hd-active .m-hd-tab[aria-selected="true"] {
   background: var(--m-ink); color: var(--m-canvas); font-weight: 600;
 }
 html.margin-watch.margin-watch-hd-active .m-hd-tab:focus-visible { outline: 2px solid var(--m-accent); outline-offset: 2px; }
-html.margin-watch.margin-watch-hd-active #margin-hd-comments-slot :is(#commentapp, #comment) { margin-top: 0 !important; padding: 16px !important; }
+html.margin-watch.margin-watch-hd-active #margin-hd-comments-slot {
+  min-width: 0; flex: none; width: 100%; overflow-wrap: anywhere;
+}
+html.margin-watch.margin-watch-hd-active #margin-hd-comments-slot :is(#commentapp, #comment) {
+  margin-top: 0 !important; padding: 16px !important; width: 100% !important;
+  height: auto !important; max-height: none !important; overflow: visible !important;
+}
+html.margin-watch.margin-watch-hd-active #margin-hd-comments-slot :is(.reply-box, .reply-content-container, .reply-box-warp, .reply-box-textarea) {
+  min-width: 0 !important; max-width: 100% !important; box-sizing: border-box; overflow-wrap: anywhere;
+}
 html.margin-watch.margin-watch-hd-active[data-margin-hd-tab="comments"] .right-container-inner > :not(.up-panel-container):not(#margin-hd-tabs):not(#margin-hd-comments-slot),
 html.margin-watch.margin-watch-hd-active[data-margin-hd-tab="comments"] :is(.right-container, .playlist-container--right):not(:has(.right-container-inner)) > :not(.up-panel-container):not(#margin-hd-tabs):not(#margin-hd-comments-slot) {
   display: none !important;
@@ -736,10 +815,10 @@ html.margin-watch.margin-watch-hd-active.margin-ui-still .video-container-v1 { t
   html.margin-watch.margin-watch-hd-active .m-hd-tab { transition: none; }
 }
 
-html.margin-watch > #margin-watch-shade {
+html:is(.margin-watch, .margin-festival) > #margin-watch-shade {
   position: fixed; z-index: 2147483646; pointer-events: none;
   background: transparent; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .68);
 }
-html.margin-watch:has(> #margin-watch-shade) .bpx-docker.bpx-state-light-off::before {
+html:is(.margin-watch, .margin-festival):has(> #margin-watch-shade) .bpx-docker.bpx-state-light-off::before {
   background: transparent !important; pointer-events: none !important;
 }

@@ -163,7 +163,9 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
   void loadLoc().then(paintCity, () => say('天气位置读取失败，请重试'));
   const cityBox = cityPicker.el;
   const cols = segmented<string>([['0', '自动'], ['4', '4 个'], ['5', '5 个'], ['6', '6 个']], String(s0.cols), (v) => save({ cols: Number(v) as 0 | 4 | 5 | 6 }));
-  const homeDefaultTab = segmented<Settings['homeDefaultTab']>([['rcmd', '推荐'], ['popular', '热门'], ['following', '关注'], ['classic', '老片回顾']], s0.homeDefaultTab, (v) => save({ homeDefaultTab: v }));
+  const homeDefaultTab = segmented<Settings['homeDefaultTab']>([['rcmd', '推荐'], ['popular', '热门'], ['following', '关注'], ['live', '直播'], ['classic', '老片回顾']], s0.homeDefaultTab, (v) => save({ homeDefaultTab: v }));
+  const homeTextSize = segmented<string>([['14', '14'], ['15', '15'], ['16', '16'], ['18', '18']], String(s0.homeTextSize), (v) => save({ homeTextSize: Number(v) as Settings['homeTextSize'] }));
+  const livePreviewT = toggle(s0.liveHoverPreview, '直播悬停预览', v => save({ liveHoverPreview: v }));
   const classicSources = pillToggles<ClassicSource>([['follow', '关注的 UP'], ['like', '点赞过'], ['coin', '投币过'], ['fav', '收藏夹']], s0.classicSources, (next, item, included) => {
     if (!next.length) { classicSources.set(get().classicSources); return; }
     void setSettingsMembership({ key: 'classicSources', item, included }).catch(() => {
@@ -221,6 +223,8 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
   const headReset = h('button', { type: 'button', class: 'ghost small', onclick: () => save({ headHide: [], headOrder: [], courseEnabled: DEFAULTS.courseEnabled }).then(paintHead) }, h('span', {}, '恢复默认'));
   const zoomS = segmented<string>([['100', '100%'], ['110', '110%'], ['120', '120%']], String(s0.zoom), (v) => save({ zoom: Number(v) as 100 | 110 | 120 }));
   const radS = segmented<string>([['0', '直角'], ['50', '小'], ['100', '默认'], ['150', '大']], String(s0.radius), (v) => save({ radius: Number(v) as 0 | 50 | 100 | 150 }));
+  const opacityS = stepSlider([-1, ...Array.from({length: 101}, (_, i) => i)], s0.commentOpacity,
+    n => n < 0 ? '默认' : n + '%', v => save({ commentOpacity: v }), '评论背景不透明度');
   const cfsS = segmented<string>([['14', '14'], ['15', '15'], ['16', '16'], ['17', '17']], String(s0.commentSize), (v) => save({ commentSize: Number(v) as 14 | 15 | 16 | 17 }));
   const hoverT = toggle(s0.headHover, '顶栏悬停指示', (v) => save({ headHover: v }));
   const labelsT = toggle(s0.headLabels, '顶栏显示文字', (v) => save({ headLabels: v }));
@@ -278,6 +282,8 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
   const favD = toggle(s0.favDirect, '收藏夹直接展开', (v) => save({ favDirect: v }));
   const favCols = segmented<string>([['2','2 列'],['3','3 列'],['4','4 列']], String(s0.favColumns),(v) => save({ favColumns:Number(v) as 2 | 3 | 4 }));
   const wideT = toggle(s0.wide, '宽屏模式', (v) => save({ wide: v }));
+  const glowT = toggle(s0.videoGlow, '视频氛围光', (v) => save({ videoGlow: v }));
+  const endRecsT = toggle(s0.hideEndRecs, '隐藏片尾推荐', (v) => save({ hideEndRecs: v }));
   const cornersT = toggle(s0.playerCorners, '播放器圆角', (v) => save({ playerCorners: v }));
   const rtxCompatT = toggle(s0.rtxCompat, 'RTX 视频增强兼容', (v) => save({ rtxCompat: v }));
   const hdrEnhanceT = toggle(s0.hdrEnhance, 'SDR 转 HDR 增强', (v) => save({ hdrEnhance: v }));
@@ -285,6 +291,11 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
   const autoExtT = toggle(s0.autoplayExt, '连播方式扩展', (v) => save({ autoplayExt: v }));
   const autoW = toggle(s0.autoWeb, '自动网页全屏', (v) => save({ autoWeb: v }));
   const webS = toggle(s0.webScroll, '网页全屏可滚动', (v) => save({ webScroll: v }));
+  const videoProgressT = toggle(s0.videoProgress, '视频进度悬浮窗', (v) => save({ videoProgress: v }));
+  const videoProgressModeS = segmented<Settings['videoProgressMode']>([
+    ['floating', '悬浮右下角'],
+    ['docked', '固定在右侧栏'],
+  ], s0.videoProgressMode, (v) => save({ videoProgressMode: v }));
   const watchHeaderHideT = toggle(s0.watchHeaderHide, '顶栏下滚自动隐藏', (v) => save({ watchHeaderHide: v }));
   const watchHdLayoutT = toggle(s0.watchHdLayout, 'HD 分栏布局', (v) => save({ watchHdLayout: v }));
   const watchHdWidthS = segmented<string>([['360', '360px'], ['400', '400px'], ['440', '440px']], String(s0.watchHdWidth), (v) => save({ watchHdWidth: Number(v) as Settings['watchHdWidth'] }));
@@ -781,6 +792,8 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
       block('卡片信息', '选择首页视频卡片显示的信息和播放按钮', cardBits)),
     block('每行视频', '自动按窗口宽度排 6–8 个；也可以固定 4 / 5 / 6 个，卡片更大', cols),
     block('首页默认分区', '下次打开首页时显示', homeDefaultTab),
+    block('首页卡片字号', '调整标题和下方信息的字号，保留封面大小和列数', homeTextSize),
+    row('直播悬停预览', '在首页「直播」分区停留片刻后加载静音画面，移开即停止', livePreviewT),
     block('老片回顾来源', '随机回顾里包含的视频来源，至少保留一项', classicSources),
     block('内容宽度', '当前保持 2024px 上限；收窄到 1600px 居中；自适应利用大屏宽度。小窗口沿用原布局', homeWidth),
     block('版块顺序', '上移 / 下移调整首页版块；修改后立即生效', orderBox),
@@ -803,14 +816,19 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
 
   sheet.section('playback', '播放页', '播放器、评论和弹幕。',
     playbackNote,
+    row('视频进度悬浮窗', '显示当前视频或合集的播放位置。跳集会改变进度，不记录实际学习时长。', videoProgressT),
+    row('进度卡片显示方式', '悬浮卡片可拖动，固定卡片显示在右侧选集上方。两种方式均可最小化。', videoProgressModeS),
     row('顶栏下滚自动隐藏', '播放页向下滚动时收起固定顶栏，向上滚动或鼠标移到顶部边缘时恢复；小窗 / 弹出窗口会自动隐藏顶栏', watchHeaderHideT),
     row('HD 分栏布局', '左栏大屏播放、右栏独立滚动查看评论或推荐（仅普通播放页且视口 ≥1024px 生效，开启后优先于自动宽屏）', watchHdLayoutT),
     row('HD 右侧栏宽度', '调整 HD 分栏右侧评论 / 推荐区宽度', watchHdWidthS),
     row('HD 右侧默认显示', '打开视频时右侧优先展示评论或相关推荐', watchHdTabS),
+    row('视频氛围光', '在播放器四周显示随画面变化的柔光，受限视频不显示', glowT),
+    row('隐藏片尾推荐', '隐藏播放结束时的推荐卡片，保留原有连播设置', endRecsT),
     row('播放器圆角', '关闭后保留完整矩形画面，其他卡片圆角不变', cornersT),
     row('RTX 视频增强兼容', '关闭播放器圆角裁剪与视频区遮罩，保证直通硬件叠加层以稳定触发 NVIDIA RTX 超分 / RTX HDR', rtxCompatT),
     row('SDR 转 HDR 增强', '通过 WebGPU Extended HDR 将 SDR 视频高光拓展至 HDR 屏幕（默认关闭，可在播放器栏按钮或按 Alt+H 一键切换）', hdrEnhanceT),
     row('HDR 增强强度', '调整 SDR 转 HDR 的高光拓展幅度', hdrStrengthS),
+    row('评论背景不透明度', '只调整播放页评论底色。0% 全透明，滑到最左端跟随主题', opacityS),
     row('评论字号', '视频、动态评论与输入文字大小（px）', cfsS),
     row('宽屏模式', '有播放器时自动进入宽屏；番剧、列表和稍后再看等页面同样生效；和自动网页全屏同时开启时优先网页全屏', wideT),
     row('连播方式扩展', '开启后可分别控制合集、分P、番剧与推荐的连播，需把官方「播放方式」设为自动切集', autoExtT),
@@ -857,6 +875,7 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
     [batchAutoSizeT, on(batchNavT)], [batchSizeIn, on(batchNavT), off(batchAutoSizeT)],
     [batchPrefetchT, on(batchNavT)], [batchRefreshT, on(batchNavT)],
     [watchHeaderHideT, off(headerStaticT)],
+    [videoProgressModeS, on(videoProgressT)],
     [watchHdWidthS, on(watchHdLayoutT)],
     [watchHdTabS, on(watchHdLayoutT)],
     [updateInterval, on(externalT)],   // 更新提醒查 GitHub（background/update-reminder）
@@ -893,13 +912,15 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
     [searchT, { homeHide: ['search'] }], [dateT, { homeHide: ['date'] }], [refreshT, { homeHide: ['refresh'] }],
     [foot, 'footprint'], [wxT, 'weather'], [cardBits, { homeHide: CARD_BITS.map(([bit]) => bit) }],
     [cols, 'cols'], [homeDefaultTab, 'homeDefaultTab'], [classicSources, 'classicSources'], [homeWidth, 'homeWidth'],
+    [homeTextSize, 'homeTextSize'], [livePreviewT, 'liveHoverPreview'],
     [orderBox, 'homeOrder'], [batchNavT, 'batchNav'], [batchAutoSizeT, 'batchAutoSize'], [batchSizeIn, 'batchSize'],
     [batchPrefetchT, 'batchPrefetch'], [batchRefreshT, 'batchRefresh'], [tabRefreshT, 'tabRefresh'],
     [searchStyle, 'searchStyle'], [palSpeedIn, 'paletteSpeed'], [hideHotT, 'hideHotSearch'], [cmdKT, 'cmdK'],
     [searchCmdBtnT, { headHide: [SEARCH_COMMAND_ENTRY] }],
     [hoverT, 'headHover'], [labelsT, 'headLabels'], [headerStaticT, 'headerStatic'], [headList, 'headHide', 'headOrder', 'courseEnabled'],
-    [watchHeaderHideT, 'watchHeaderHide'], [watchHdLayoutT, 'watchHdLayout'], [watchHdWidthS, 'watchHdWidth'], [watchHdTabS, 'watchHdTab'], [cornersT, 'playerCorners'], [rtxCompatT, 'rtxCompat'], [hdrEnhanceT, 'hdrEnhance'],
-    [hdrStrengthS, 'hdrStrength'], [cfsS, 'commentSize'], [wideT, 'wide'], [autoExtT, 'autoplayExt'], [autoW, 'autoWeb'],
+    [videoProgressT, 'videoProgress'], [videoProgressModeS, 'videoProgressMode'],
+    [watchHeaderHideT, 'watchHeaderHide'], [watchHdLayoutT, 'watchHdLayout'], [watchHdWidthS, 'watchHdWidth'], [watchHdTabS, 'watchHdTab'], [glowT, 'videoGlow'], [endRecsT, 'hideEndRecs'], [cornersT, 'playerCorners'], [rtxCompatT, 'rtxCompat'], [hdrEnhanceT, 'hdrEnhance'],
+    [hdrStrengthS, 'hdrStrength'], [cfsS, 'commentSize'], [opacityS, 'commentOpacity'], [wideT, 'wide'], [autoExtT, 'autoplayExt'], [autoW, 'autoWeb'],
     [webS, 'webScroll'], [spdK, 'speedKeys'], [treeT, 'replyTree'], [airT, 'danmakuAirborne'], [jumpT, 'danmakuJump'], [cdnList, 'cdn'],
     [kw, { filters: 'keywords' }], [ups, { filters: 'ups' }], [views, { filters: 'minViews' }], [dur, { filters: 'minDuration' }],
     [adsT, 'hideAds'], [sponsorT, 'sponsorSkip'], [externalT, 'privacyExternal'], [updateInterval, 'updateInterval'],
@@ -984,6 +1005,8 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
       favD.setAttribute('aria-checked', String(s.favDirect));
       favCols.set(String(s.favColumns));
       wideT.setAttribute('aria-checked', String(s.wide));
+      glowT.setAttribute('aria-checked', String(s.videoGlow));
+      endRecsT.setAttribute('aria-checked', String(s.hideEndRecs));
       cornersT.setAttribute('aria-checked', String(s.playerCorners));
       rtxCompatT.setAttribute('aria-checked', String(s.rtxCompat));
       hdrEnhanceT.setAttribute('aria-checked', String(s.hdrEnhance));
@@ -991,6 +1014,8 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
       autoExtT.setAttribute('aria-checked', String(s.autoplayExt));
       autoW.setAttribute('aria-checked', String(s.autoWeb));
       webS.setAttribute('aria-checked', String(s.webScroll));
+      videoProgressT.setAttribute('aria-checked', String(s.videoProgress));
+      videoProgressModeS.set(s.videoProgressMode);
       watchHeaderHideT.setAttribute('aria-checked', String(s.watchHeaderHide));
       watchHdLayoutT.setAttribute('aria-checked', String(s.watchHdLayout));
       watchHdWidthS.set(String(s.watchHdWidth));
@@ -1001,6 +1026,8 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
       adsT.setAttribute('aria-checked', String(s.hideAds));
       cols.set(String(s.cols));
       homeDefaultTab.set(s.homeDefaultTab);
+      homeTextSize.set(String(s.homeTextSize));
+      livePreviewT.setAttribute('aria-checked', String(s.liveHoverPreview));
       classicSources.set(s.classicSources);
       homeWidth.set(s.homeWidth);
       fontS.set(s.titleFont);
@@ -1008,6 +1035,7 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
       zoomS.set(String(s.zoom));
       radS.set(String(s.radius));
       cfsS.set(String(s.commentSize));
+      opacityS.set(s.commentOpacity);
       accent.set(s.accent);
       glass.set(glassChoiceOf(s));
       hoverT.setAttribute('aria-checked', String(s.headHover));

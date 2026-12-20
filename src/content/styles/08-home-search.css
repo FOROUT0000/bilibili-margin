@@ -135,7 +135,7 @@
   .app .top .acts { flex: 1 1 auto; min-width: 0; gap: 5px; justify-content: flex-end; }
   .app .top .et { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 3px 10px 3px 3px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 12px), transparent); }
   .app .top :is(.hd-settings, .um-wrap, .ts) { flex: none; }
-  .app .top .ts { --toggle-size: 13px; }
+  .app .top .ts { --toggle-size: calc(36px / 2.75); }
   .app .top .hd-settings { width: 36px; height: 36px; }
   .app .top .upload { flex: none; white-space: nowrap; width: 34px; height: 34px; padding: 0; justify-content: center; gap: 0; }
   .app .top .upload > span { display: none; }
@@ -403,6 +403,8 @@
 .dp-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px 20px; font-size: 14px; font-weight: 600; }
 .dp-head a { font-size: 12px; font-weight: 500; color: var(--accent-text); }
 .dp-head a:hover { text-decoration: underline; }
+.dp-fav-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.dp-fav-links a { line-height: 26px; white-space: nowrap; }
 .dp-list { overflow-y: auto; padding: 0 8px 8px; overscroll-behavior: contain; scrollbar-width: thin; }
 .dp-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; color: inherit; transition: background .15s var(--ease-out); }
 .dp-row:hover { background: var(--chip); }

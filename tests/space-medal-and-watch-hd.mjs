@@ -14,7 +14,9 @@ mkdirSync(out, { recursive: true });
 const ext = resolve(process.env.SMOKE_EXT || 'dist');
 const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'margin-medal-hd-')), {
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' }),
-  headless: true,
+  headless: true, ignoreDefaultArgs: ['--hide-scrollbars'],
+  // Hosted Ubuntu runners restrict unprivileged namespaces. Use Playwright's default there.
+  chromiumSandbox: process.env.GITHUB_ACTIONS && process.platform === 'linux' ? undefined : true,
   viewport: { width: 1440, height: 900 },
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
 });
@@ -104,6 +106,31 @@ try {
   await setSettings({ theme: 'dark', watchHdLayout: false, watchHdWidth: 400, watchHdTab: 'comments' });
   await page.goto('https://www.bilibili.com/video/BV1mdxN68E7F/');
   await page.locator('#margin-watch-top .top').waitFor({ state: 'attached' });
+  // Exercise the native title link, including drag selection and purposeful navigation.
+  const title = page.locator('#fixture-title a');
+  await page.evaluate(() => {
+    const h = document.createElement('h1');
+    h.id = 'fixture-title';
+    h.className = 'video-title';
+    h.style.cssText = 'position:fixed;top:170px;left:120px;z-index:999999';
+    h.innerHTML = '<a href="'+location.pathname+'">Album Title 2026</a>';
+    document.body.append(h);
+  });
+  const bounds = await title.boundingBox();
+  await page.mouse.move(bounds.x + 1, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width - 1, bounds.y + bounds.height / 2, { steps: 12 });
+  await page.mouse.up();
+  assert.match(await page.evaluate(() => String(getSelection())), /Album Title/);
+  assert.deepEqual(await title.evaluate(a => ['', '?p=2', '?t=95'].map(search => {
+    a.href = location.pathname + search;
+    let reached = false;
+    a.addEventListener('click', e => { reached = true; e.preventDefault(); }, {once:true});
+    a.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true}));
+    return reached;
+  })), [false,true,true]);
+  await page.locator('#fixture-title').evaluate(el => el.remove());
+  results.push('title supports forward selection, retains part and timestamp links');
   // 补充真实高度的评论区与 UP 卡片以便测试独立滚动与视觉呈现
   const enrichWatch = () => page.evaluate(() => {
     const right = document.querySelector('.right-container');
@@ -153,6 +180,25 @@ try {
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
 
+  await page.addStyleTag({ content: '.right-container{pointer-events:none}' });
+  const scrollPane = page.locator('.right-container-inner, .right-container:not(:has(.right-container-inner))').first();
+  const thumb = await scrollPane.evaluate(el => {
+    el.scrollTop = 0;
+    const r = el.getBoundingClientRect();
+    return { x: r.right - (r.width - el.clientWidth) / 2, y: r.top + 21, w: r.width - el.clientWidth,
+      left: document.querySelector('.left-container').scrollTop, pe: getComputedStyle(el).pointerEvents };
+  });
+  assert.equal(thumb.pe, 'auto');
+  if (thumb.w > 0) {
+    await page.mouse.move(thumb.x, thumb.y);
+    await page.mouse.down();
+    await page.mouse.move(thumb.x, thumb.y + 145, { steps: 12 });
+    await page.mouse.up();
+    assert.ok(await scrollPane.evaluate(el => el.scrollTop) > 0);
+    assert.deepEqual(await page.evaluate(() => [scrollY, document.querySelector('.left-container').scrollTop]), [0,thumb.left]);
+    await scrollPane.evaluate(el => el.scrollTop = 0);
+    results.push('Native scrollbar drag is independent of the player');
+  }
   // 验证分栏结构、440px 宽度、#commentapp 移入右栏、左右独立滚动
   const hdState = await page.evaluate(() => {
     const de = document.documentElement;
@@ -185,6 +231,14 @@ try {
   assert(hdState.rightScrolled >= 300 && hdState.leftScroll === 0, JSON.stringify(hdState));
   await setSettings({ watchHeaderHide: true });
   await page.mouse.move(400, 400);
+  await scrollPane.evaluate(async pane => {
+    const player = document.querySelector('#playerWrap, .bpx-player-container');
+    const before = player.getBoundingClientRect().top;
+    pane.scrollTop = 410;
+    for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame);
+    if (Math.abs(player.getBoundingClientRect().top - before) > 1) throw new Error('comment scroll moved video');
+    pane.scrollTop = 0;
+  });
   const leftPane = page.locator('.video-container-v1 > .left-container');
   await leftPane.evaluate(el => {
     el.tabIndex = -1;
@@ -230,11 +284,15 @@ try {
       const actions = document.createElement('bili-comment-action-buttons-renderer');
       actions.dataset.fixtureComment = id;
       const root = actions.attachShadow({ mode: 'open' });
-      root.innerHTML = `<style>#reply{display:none}</style><div><span id=pubdate>今天</span><button id=reply>回复</button></div>`;
-      root.querySelector('button').addEventListener('click', () => {
+      root.innerHTML = `<style>:host{display:block;width:600px}div{display:flex;position:relative;width:600px;height:20px}#reply{display:none;position:absolute;left:510px}#more{position:absolute;right:-60px}</style><div><span id=pubdate>今天 IP属地：测试</span><button>点赞</button><button id=reply>回复</button><button id=more>更多</button></div>`;
+      root.querySelector('#reply').addEventListener('click', () => {
         const editor = document.createElement('textarea');
         editor.dataset.parent = id;
-        root.append(editor);
+        const box = document.createElement('bili-comment-box');
+        const shadow = box.attachShadow({mode:'open'});
+        shadow.innerHTML = '<style>:host{display:block;width:520px}#footer{display:flex;height:30px;overflow:hidden}#tools{flex:none;width:270px}</style><div id="footer"><div id="tools">表情</div><div id="pub"><button>发布</button></div></div>';
+        shadow.querySelector('button').onclick = () => { box.dataset.sent = id + ':' + editor.value; };
+        root.append(editor, box);
         editor.focus();
       });
       thread.append(actions);
@@ -247,9 +305,34 @@ try {
   // 亮色主题截一张评论视图确认可读性
   await setSettings({ theme: 'light' });
   await page.locator('#margin-hd-tabs [data-tab="comments"]').click();
+  for (const width of [360, 440, 400]) {
+    await setSettings({ watchHdWidth: width });
+    await page.waitForFunction(w => Math.abs(document.querySelector('#margin-hd-comments-slot').closest('.right-container').getBoundingClientRect().width - w) < 1, width, { timeout: 4000 });
+    const slot = await hdComments.boundingBox();
+    for (const action of await hdComments.locator('#reply,#more').all()) {
+      const b = await action.boundingBox();
+      assert(b && b.x >= slot.x - 1 && b.x + b.width <= slot.x + slot.width + 1, JSON.stringify({slot,b}));
+    }
+  }
   await hdComments.locator('[data-fixture-comment="772"]').getByRole('button', { name: '回复', exact: true }).click();
   await hdComments.locator('textarea[data-parent="772"]').fill('仅用于本地测试');
   assert.equal(await hdComments.locator('textarea[data-parent="771"]').count(), 0);
+  const publish = hdComments.locator('#pub button');
+  await publish.scrollIntoViewIfNeeded();
+  await publish.click({timeout:4000});
+  assert.equal(await hdComments.locator('bili-comment-box').getAttribute('data-sent'), '772:仅用于本地测试');
+  for (const opacity of [0, 60, -1]) {
+    await setSettings({ commentOpacity: opacity });
+    await page.waitForFunction(value => {
+      const el = document.getElementById('commentapp');
+      if (!el || getComputedStyle(el).opacity !== '1') return false;
+      if (value === -1) return !document.documentElement.hasAttribute('data-margin-comment-opacity');
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.fillStyle = getComputedStyle(el).backgroundColor;
+      ctx.fillRect(0,0,1,1);
+      return Math.abs(ctx.getImageData(0,0,1,1).data[3] - 2.55 * value) < 2;
+    }, opacity, { timeout: 4000 });
+  }
   await page.screenshot({ path: join(out, 'watch-hd-comments-light.png') });
   results.push('HD comments shows the native reply action and opens the selected comment editor');
   results.push('watch HD split layout mounts right-pane tabs, moves #commentapp live, and scrolls panes independently');

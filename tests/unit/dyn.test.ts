@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../src/content/api/http', async (importOriginal) => ({ ...await importOriginal<object>(), getJSON: vi.fn(), postForm: vi.fn(), postJSON: vi.fn()  }));
 import { getJSON, postJSON } from '../../src/content/api/http';
-import { castVote, dynCommentTarget, dynReplies, dynReserve, dynSubReplies, normalizeVote, toDyn, voteInfo, type DynReserve } from '../../src/content/api/dyn';
+import { followFeed, castVote, dynCommentTarget, dynReplies, dynReserve, dynSubReplies, normalizeVote, toDyn, voteInfo, type DynReserve } from '../../src/content/api/dyn';
 
 const get = vi.mocked(getJSON);
 const post = vi.mocked(postJSON);
@@ -9,6 +9,16 @@ const item = (dynamic: object = {}, basic?: object) => ({ id_str: '9000012345678
   modules: { module_author: { mid: 1 }, module_dynamic: dynamic } });
 const emoji = { type: 'RICH_TEXT_NODE_TYPE_EMOJI', text: '[开心]', emoji: { icon_url: '//i0.hdslb.com/happy.gif' } };
 beforeEach(() => vi.resetAllMocks());
+
+it('动态缺失字段不影响后续视频，空商业信息不标为广告', async () => {
+  const video = (meta: object) => item({ major: { archive: { bvid: 'BV1234567890', title: '片段', ...meta } } });
+  get.mockResolvedValueOnce({ items: [{id_str:'11'}, item({ desc: {text: 1,rich_text_nodes:[null]} }),
+    video({ business_info: {}, ad_info: {} }), video({is_ad: 1}), video({ad_info:{id:2}})], offset:'9', has_more: true });
+  const page = await followFeed('all','');
+  expect(page.more).toBe(true);
+  expect(page.list[0].blocked?.action).toBe('查看详情');
+  expect(page.list.slice(-3).map(d=>d.video?.ad)).toEqual([undefined, true, true]);
+});
 
 describe('转发图片', () => {
   it('保留表情和无直链的图片入口，普通正文不转换', () => {
