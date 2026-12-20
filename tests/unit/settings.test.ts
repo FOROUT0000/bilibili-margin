@@ -217,6 +217,15 @@ describe('settings 迁移（merge / loadSettings）', () => {
     expect(sanitizeSettings({ classicSources })?.classicSources).toEqual(expected);
   });
 
+  it('首页直播预览必须明确开启，字号和默认分区独立保存', async () => {
+    store.set('margin:settings', { liveHoverPreview: 'true', homeTextSize: 123, homeDefaultTab: 'unknown' });
+    expect(await loadSettings()).toMatchObject({ liveHoverPreview: false, homeTextSize: 14, homeDefaultTab: 'rcmd' });
+    const patch = { liveHoverPreview: true, homeTextSize: 16, homeDefaultTab: 'live' } as const;
+    await saveSettings(patch);
+    expect(await loadSettings()).toMatchObject(patch);
+    expect(sanitizeSettings(patch)).toMatchObject(patch);
+  });
+
   it('保存部分回顾来源后按标准顺序重新载入', async () => {
     await saveSettings({ classicSources: ['fav', 'like'] });
     expect((await loadSettings()).classicSources).toEqual(['like', 'fav']);

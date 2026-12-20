@@ -163,7 +163,9 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
   void loadLoc().then(paintCity, () => say('天气位置读取失败，请重试'));
   const cityBox = cityPicker.el;
   const cols = segmented<string>([['0', '自动'], ['4', '4 个'], ['5', '5 个'], ['6', '6 个']], String(s0.cols), (v) => save({ cols: Number(v) as 0 | 4 | 5 | 6 }));
-  const homeDefaultTab = segmented<Settings['homeDefaultTab']>([['rcmd', '推荐'], ['popular', '热门'], ['following', '关注'], ['classic', '老片回顾']], s0.homeDefaultTab, (v) => save({ homeDefaultTab: v }));
+  const homeDefaultTab = segmented<Settings['homeDefaultTab']>([['rcmd', '推荐'], ['popular', '热门'], ['following', '关注'], ['live', '直播'], ['classic', '老片回顾']], s0.homeDefaultTab, (v) => save({ homeDefaultTab: v }));
+  const homeTextSize = segmented<string>([['14', '14'], ['15', '15'], ['16', '16'], ['18', '18']], String(s0.homeTextSize), (v) => save({ homeTextSize: Number(v) as Settings['homeTextSize'] }));
+  const livePreviewT = toggle(s0.liveHoverPreview, '直播悬停预览', v => save({ liveHoverPreview: v }));
   const classicSources = pillToggles<ClassicSource>([['follow', '关注的 UP'], ['like', '点赞过'], ['coin', '投币过'], ['fav', '收藏夹']], s0.classicSources, (next, item, included) => {
     if (!next.length) { classicSources.set(get().classicSources); return; }
     void setSettingsMembership({ key: 'classicSources', item, included }).catch(() => {
@@ -790,6 +792,8 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
       block('卡片信息', '选择首页视频卡片显示的信息和播放按钮', cardBits)),
     block('每行视频', '自动按窗口宽度排 6–8 个；也可以固定 4 / 5 / 6 个，卡片更大', cols),
     block('首页默认分区', '下次打开首页时显示', homeDefaultTab),
+    block('首页卡片字号', '调整标题和下方信息的字号，保留封面大小和列数', homeTextSize),
+    row('直播悬停预览', '在首页「直播」分区停留片刻后加载静音画面，移开即停止', livePreviewT),
     block('老片回顾来源', '随机回顾里包含的视频来源，至少保留一项', classicSources),
     block('内容宽度', '当前保持 2024px 上限；收窄到 1600px 居中；自适应利用大屏宽度。小窗口沿用原布局', homeWidth),
     block('版块顺序', '上移 / 下移调整首页版块；修改后立即生效', orderBox),
@@ -812,8 +816,8 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
 
   sheet.section('playback', '播放页', '播放器、评论和弹幕。',
     playbackNote,
-    row('视频进度悬浮窗', '普通视频和多 P / 合集播放时在右下角显示进度卡片；可拖动、最小化，只读取当前播放进度，不保存观看记录', videoProgressT),
-    row('进度卡片显示方式', '悬浮在右下角；或固定在右侧栏，有选集时贴在选集上方，没有选集时放在右栏顶部', videoProgressModeS),
+    row('视频进度悬浮窗', '显示当前视频或合集的播放位置。跳集会改变进度，不记录实际学习时长。', videoProgressT),
+    row('进度卡片显示方式', '悬浮卡片可拖动，固定卡片显示在右侧选集上方。两种方式均可最小化。', videoProgressModeS),
     row('顶栏下滚自动隐藏', '播放页向下滚动时收起固定顶栏，向上滚动或鼠标移到顶部边缘时恢复；小窗 / 弹出窗口会自动隐藏顶栏', watchHeaderHideT),
     row('HD 分栏布局', '左栏大屏播放、右栏独立滚动查看评论或推荐（仅普通播放页且视口 ≥1024px 生效，开启后优先于自动宽屏）', watchHdLayoutT),
     row('HD 右侧栏宽度', '调整 HD 分栏右侧评论 / 推荐区宽度', watchHdWidthS),
@@ -908,6 +912,7 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
     [searchT, { homeHide: ['search'] }], [dateT, { homeHide: ['date'] }], [refreshT, { homeHide: ['refresh'] }],
     [foot, 'footprint'], [wxT, 'weather'], [cardBits, { homeHide: CARD_BITS.map(([bit]) => bit) }],
     [cols, 'cols'], [homeDefaultTab, 'homeDefaultTab'], [classicSources, 'classicSources'], [homeWidth, 'homeWidth'],
+    [homeTextSize, 'homeTextSize'], [livePreviewT, 'liveHoverPreview'],
     [orderBox, 'homeOrder'], [batchNavT, 'batchNav'], [batchAutoSizeT, 'batchAutoSize'], [batchSizeIn, 'batchSize'],
     [batchPrefetchT, 'batchPrefetch'], [batchRefreshT, 'batchRefresh'], [tabRefreshT, 'tabRefresh'],
     [searchStyle, 'searchStyle'], [palSpeedIn, 'paletteSpeed'], [hideHotT, 'hideHotSearch'], [cmdKT, 'cmdK'],
@@ -1021,6 +1026,8 @@ function buildSettingsPanel(sheet: SettingsPage, get: () => Settings, currentSha
       adsT.setAttribute('aria-checked', String(s.hideAds));
       cols.set(String(s.cols));
       homeDefaultTab.set(s.homeDefaultTab);
+      homeTextSize.set(String(s.homeTextSize));
+      livePreviewT.setAttribute('aria-checked', String(s.liveHoverPreview));
       classicSources.set(s.classicSources);
       homeWidth.set(s.homeWidth);
       fontS.set(s.titleFont);

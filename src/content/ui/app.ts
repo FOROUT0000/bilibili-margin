@@ -9,7 +9,7 @@ import { appDislike, appRecommended } from '../api/appfeed';
 import type { BiliId } from '../../shared/json';
 import { noteNegative, rerank, resetRank } from '../rank';
 import { followClassics, resetClassics } from '../api/space';
-import { followedVideos } from '../api/dyn';
+import { followedVideos, followingLive } from '../api/dyn';
 import { CLASSIC_SOURCES, loadSettings, normalizeHomeOrder, saveSettings, setSettingsMembership, type ClassicSource, type HomeSection, type Settings } from '../../shared/settings';
 import { BATCH_QUEUE_MAX, batchCount, batchIndexOf, batchStartOf, newContentStart, trimmedStart } from '../../shared/batch';
 import { BackgroundLayer } from '../bg/background';
@@ -67,6 +67,7 @@ export class MarginApp {
   private foot: HTMLElement | null = null;
   private cardCache = new Map<Video, HTMLElement>();
   private stopPreview: () => void = () => {};
+  private live?: { paint(): void; stop(): void };
   private dash!: HTMLElement;
   private wx: ReturnType<typeof createWeather> | null = null;
   private tab: Tab;
@@ -146,6 +147,8 @@ export class MarginApp {
     }
     if (prev.footprint !== s.footprint || prev.weather !== s.weather) this.syncDash();
     if (prev.cols !== s.cols) this.app.dataset.cols = String(s.cols || "auto");
+    if (prev.homeTextSize !== s.homeTextSize) this.grid.style.setProperty('--home-title', `${s.homeTextSize}px`);
+    if (!s.liveHoverPreview) this.live?.stop();
     if (prev.homeWidth !== s.homeWidth) this.app.dataset.homeWidth = s.homeWidth;
     if (prev.homeHide.join() !== s.homeHide.join()) { this.cardCache.clear(); this.syncHide(); this.repaint(); }
     const order = normalizeHomeOrder(s.homeOrder);
@@ -348,7 +351,7 @@ export class MarginApp {
       b.dataset.tab = id;
       return b;
     };
-    tabs.append(mkTab('rcmd', '推荐'), mkTab('popular', '热门'), mkTab('following', '关注'), mkTab('classic', '老片回顾'));
+    tabs.append(mkTab('rcmd', '推荐'), mkTab('popular', '热门'), mkTab('following', '关注'), mkTab('live', '直播'), mkTab('classic', '老片回顾'));
     const sourceLabels: Record<ClassicSource, string> = { follow: '关注', like: '点赞', coin: '投币', fav: '收藏' };
     const classicSources = this.classicSources = h('div', { class: 'classic-sources', role: 'group', 'aria-label': '老片回顾来源' },
       ...CLASSIC_SOURCES.map(source => h('button', {
@@ -385,6 +388,7 @@ export class MarginApp {
     this.barEl = bar;
 
     this.grid = h('section', { class: 'grid home-grid', 'aria-live': 'polite' });
+    this.grid.style.setProperty('--home-title', `${this.settings.homeTextSize}px`);
     this.status = h('div', { class: 'status' });
     this.sentinel = h('div', { class: 'sentinel' });
     this.stopPreview = attachPreview(this.grid, () => this.settings.hoverPreview);
@@ -492,6 +496,7 @@ export class MarginApp {
     for (const section of main.children) stickySizes.observe(section);
     this.measureStickyBar();
     document.addEventListener('margin:page-dispose', () => {
+      this.recommendationRequest.abort();
       stickySizes.disconnect();
       cancelAnimationFrame(this.bgStart);
       cancelAnimationFrame(heroFrame);
@@ -555,6 +560,7 @@ export class MarginApp {
     this.recommendationRequest.abort();
     this.recommendationRequest = new AbortController();
     this.tab = id;
+    this.live = undefined;
     if (this.barEl) this.barEl.dataset.tab = id;
     tabs.querySelectorAll<HTMLElement>('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
     this.syncBatchBar();
@@ -618,6 +624,7 @@ export class MarginApp {
   }
 
   private reload(keep = false, top = 0): void {
+    if (this.tab === 'live') { this.live = undefined; keep = false; }
     if (this.batchOn()) { if (keep) void this.appendBatch(); else this.resetBatch(); return; }
     if (keep && this.refreshBtn?.getAttribute('aria-busy') === 'true') return;
     this.recommendationRequest.abort();
@@ -752,6 +759,7 @@ export class MarginApp {
 
   /** 过滤条件变化后，用已加载的数据重画网格 */
   private repaint(top?: number): void {
+    if (this.tab === 'live') { this.live?.paint(); return; }
     if (this.batchOn()) { this.renderWindow(top); return; }
     const gen = this.gen;
     void this.filter.prepare(this.items.map((v) => v.bvid)).then(() => {
@@ -1164,6 +1172,15 @@ export class MarginApp {
     this.status.replaceChildren();
     let added = 0, newItems = 0;
     try {
+      if (this.tab === 'live') {
+        const { signal } = this.recommendationRequest;
+        const [{ mountHomeLive }, rooms] = await Promise.all([import('./home-live'), followingLive(signal)]);
+        if (signal.aborted || gen !== this.gen) return;
+        this.live = mountHomeLive(this.grid, this.status, rooms, this.filter,
+          () => this.settings.liveHoverPreview && this.feedActive(), signal);
+        this.done = true;
+        return;
+      }
       const list = await this.fetchBatch();
       if (gen !== this.gen) return;
       // 关键词也要能命中视频标签：先把这批视频的标签取回来（没有关键词时立即返回）
@@ -1176,11 +1193,11 @@ export class MarginApp {
       this.grid.style.minHeight = '';
       if (this.done) this.status.replaceChildren(h('span', {}, '没有更多了'));
     } catch (err) {
-      if (gen !== this.gen) return;
+      if (gen !== this.gen || this.recommendationRequest.signal.aborted) return;
       skNodes.forEach((n) => (n as Element).remove());
       if (this.offerReload(err, true)) return;
       // 推荐接口偶发风控 / 超时：先静默重试两次，再给出重试按钮
-      if (attempt < 2) { this.loading = false; window.setTimeout(() => { if (gen === this.gen) this.load(attempt + 1, emptyPages); }, 800 * (attempt + 1)); return; }
+      if (this.tab !== 'live' && attempt < 2) { this.loading = false; window.setTimeout(() => { if (gen === this.gen) this.load(attempt + 1, emptyPages); }, 800 * (attempt + 1)); return; }
       this.grid.style.minHeight = '';
       this.status.replaceChildren(h('span', {}, `加载失败：${(err as Error).message}`), h('button', { class: 'ghost small', type: 'button', onclick: () => this.load() }, '重试'));
       return;

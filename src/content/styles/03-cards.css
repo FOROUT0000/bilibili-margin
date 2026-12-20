@@ -28,14 +28,15 @@
 /* 信息行的播放 / 弹幕改成「图标 + 数字」（详情页推荐卡同款）：图标不缩，比分数字淡一档 */
 .card .meta > .stat { display: inline-flex; align-items: center; gap: 4px; }
 .card .meta > .author > svg, .card .meta > .stat > svg { flex: none; width: 14px; height: 14px; color: var(--faint); }
-.home-grid .card .title { font-family: var(--sans); }
+.home-grid .card .title { font-family: var(--sans); font-size: var(--home-title, 14px); }
+.home-grid .home-live .cover iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .home-grid .card .cover .dur {
   right: 7px; bottom: 7px; padding: 2px 6px; border-radius: 5px;
   font: 500 11px/1.4 var(--sans); font-variant-numeric: tabular-nums;
   background: rgb(12 14 16 / .62); box-shadow: none;
 }
-.home-grid .card .meta { gap: 6px; overflow: visible; }
-.home-grid .card .meta > .author { margin-bottom: 2px; font-size: 13px; color: var(--muted); }
+.home-grid .card .meta { gap: 6px; overflow: visible; font-size: calc(var(--home-title, 14px) - 2px); }
+.home-grid .card .meta > .author { margin-bottom: 2px; font-size: calc(var(--home-title, 14px) - 1px); color: var(--muted); }
 .home-grid .card .meta > .stat { white-space: nowrap; }
 .home-grid .card .meta > .pubtime { font-family: var(--sans); margin: 0 0 0 auto; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-grid .card .body { container-type: inline-size; }

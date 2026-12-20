@@ -403,6 +403,8 @@
 .dp-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px 20px; font-size: 14px; font-weight: 600; }
 .dp-head a { font-size: 12px; font-weight: 500; color: var(--accent-text); }
 .dp-head a:hover { text-decoration: underline; }
+.dp-fav-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.dp-fav-links a { line-height: 26px; white-space: nowrap; }
 .dp-list { overflow-y: auto; padding: 0 8px 8px; overscroll-behavior: contain; scrollbar-width: thin; }
 .dp-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; color: inherit; transition: background .15s var(--ease-out); }
 .dp-row:hover { background: var(--chip); }

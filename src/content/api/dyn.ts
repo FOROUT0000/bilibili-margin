@@ -353,16 +353,19 @@ export async function followedVideos(offset: string, signal: AbortSignal): Promi
 }
 
 export interface Up { mid: BiliId; name: string; face: string; fresh: boolean }
-export interface LiveUp { mid: BiliId; name: string; face: string; title: string; url: string }
-/** The native followed-live list is read only after the user asks for more. */
-export async function followingLive(): Promise<LiveUp[]> {
-  const response = await fetch('https://api.live.bilibili.com/xlive/web-ucenter/v1/xfetter/GetWebList?hit_ab=true', { credentials: 'include', signal: AbortSignal.timeout(8000) });
+export interface LiveUp { mid: BiliId; name: string; face: string; title: string; url: string; cover?: string }
+/** Only fetched on demand, never as part of the default home feed. */
+export async function followingLive(cancel?: AbortSignal): Promise<LiveUp[]> {
+  const timeout = AbortSignal.timeout(8000);
+  const signal = cancel && AbortSignal.any ? AbortSignal.any([cancel, timeout]) : timeout;
+  const response = await fetch('https://api.live.bilibili.com/xlive/web-ucenter/v1/xfetter/GetWebList?hit_ab=true', { credentials: 'include', signal });
   if (!response.ok) throw new Error('直播列表暂时不可用');
   const body = await readJson(response);
   if (body.code !== 0) throw new Error(body.message || body.msg || '直播列表暂时不可用');
   return (body.data?.rooms ?? body.data?.list ?? []).flatMap((u: any) => {
     const room = positiveId(u.room_id ?? u.roomid);
-    return room ? [{ mid: positiveId(u.uid ?? u.mid) ?? 0, name: String(u.uname || ''), face: https(u.face), title: String(u.title || ''), url: `https://live.bilibili.com/${room}` }] : [];
+    const cover = https(u.cover_from_user || u.keyframe || u.room_cover || u.cover);
+    return room ? [{ mid: positiveId(u.uid ?? u.mid) ?? 0, name: String(u.uname || ''), face: https(u.face), cover, title: String(u.title || ''), url: `https://live.bilibili.com/${room}` }] : [];
   });
 }
 /** 顶部「最常访问」头像条 + 正在直播 */
